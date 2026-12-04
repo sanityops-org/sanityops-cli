@@ -30,10 +30,7 @@ from sanityops_cli.inspect_pipeline.context_guard import (
     ArtifactAwareContext,
     ContextLimitedProvider,
 )
-from sanityops_cli.inspect_pipeline.skill_runtime import (
-    attach_skill_tools,
-    rewrite_reference_for_cli,
-)
+from sanityops_cli.inspect_pipeline.skill_runtime import attach_skill_tools
 from sanityops_cli.inspect_pipeline.token_estimator import DEFAULT_CONTEXT_WINDOW
 
 #: Minimum cumulative usage budget for the inspection stage.
@@ -120,10 +117,7 @@ class InspectAgent:
         # The agent reads vendor skill references (path hints) and nothing else.
         registry = ToolRegistry()
         registry.register(
-            ScopedReadFileTool(
-                allowed_roots=[self.skills_dir.resolve()],
-                content_transform=rewrite_reference_for_cli,
-            )
+            ScopedReadFileTool(allowed_roots=[self.skills_dir.resolve()])
         )
         registry.register(self.report_tool)
         attach_skill_tools(registry, self.skills_dir)

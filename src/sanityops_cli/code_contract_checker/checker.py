@@ -1,6 +1,6 @@
 """Main Code Contract inspector for Logic Artifacts.
 
-Implements the 17-item checklist v2 (design §7): program rules emit
+Implements the 17-item code-contract checklist (design §7): program rules emit
 Definitive verdicts; the four hybrid items (QC-0.5/1.3/4.1/4.2) emit
 Candidates awaiting model confirmation; context-gated items (QC-1.2/1.3)
 declare Not Executed rather than guessing. A Definitive QC-0 verdict on a

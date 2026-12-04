@@ -154,18 +154,48 @@ class TestHappyPath:
         assert "inspect-summary" in text
         assert "QC-3.3" in text
         assert "en" in text
-        # Always-loaded references and the v2 report-presentation rules.
-        for reference in (
-            "permission-checklist",
-            "explicit-checklist",
-            "relevance-map",
-            "code-contract-checklist",
+        # v5 assets are named per domain, not as a flat references/ directory.
+        for asset in (
+            "packages/permission.package.md",
+            "packages/explicit.package.md",
+            "checklists/permission-checklist.s.md",
+            "checklists/code-contract-checklist.s.md",
         ):
-            assert reference in text
+            assert asset in text
+            assert (SRC_SKILLS / "sanityops-inspect-only" / asset).is_file(), asset
+        assert "`.m.md`" in text
+        assert "relevance-map" not in text
+        assert "_meta.md" not in text
+        # Both retired stages are named explicitly, and the removed module is gone.
+        assert "Stage C → retired in skill v5 (Gate-0 no longer exists)" in text
+        assert "Stage F → retired in skill v5 (no relevance map / impact mapping)" in text
+        assert "AS-FM" not in text
         assert "ungraded totals" in text
-        assert "reader lead-in" in text
-        assert "scope gate" in text
+        assert "re-scope" in text
         assert "Call order rule" in text
+
+    def test_appendix_renders_production_qc_candidate_shape(self, skills_dir):
+        # inspect.py builds candidates as {"id", "severity", "location",
+        # "model_prompt"} — the appendix used to render "None @ None".
+        provider = ScriptedProvider(full_script())
+        agent = make_agent(
+            provider,
+            skills_dir,
+            qc_candidates=[
+                {
+                    "id": "QC-4.1",
+                    "severity": "P1",
+                    "location": "$.content[0]",
+                    "model_prompt": "confirm schema mismatch",
+                }
+            ],
+        )
+        asyncio.run(agent.inspect())
+        text = "".join(
+            getattr(b, "text", "") for b in provider.seen_messages[0][0].content
+        )
+        assert "QC-4.1 @ $.content[0]: confirm schema mismatch" in text
+        assert "None @" not in text
         # Injection payload reached the agent as the user turn.
         user = provider.seen_messages[0][1]
         assert "Extraction IR payload" in "".join(getattr(b, "text", "") for b in user.content)
@@ -203,7 +233,7 @@ class TestAttributionGating:
         asyncio.run(agent.inspect())
         system = provider.seen_messages[0][0]
         text = "".join(getattr(b, "text", "") for b in system.content)
-        assert "cross-artifact stages (B" in text
+        assert "the cross-artifact stage (B) runs normally" in text
 
     def test_pending_attribution_directive(self, skills_dir):
         provider = ScriptedProvider(full_script())

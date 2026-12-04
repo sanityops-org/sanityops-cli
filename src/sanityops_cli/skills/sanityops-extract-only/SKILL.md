@@ -1,6 +1,6 @@
 ---
 name: sanityops-extract-only
-version: 2.0.0
+version: 5.0.0
 owner: Sanity AI Labs
 description: Trigger words: sanityops-extract-only / extract only. Pre-inspection extraction layer that runs before sanityops-inspect-only. Finds logic artifacts (System Prompt / Skill / Tool Schema) in any user-submitted document, segments them one by one, strips the code/markup shell that carries them, reconstructs the schema field-by-field from source when necessary, labels each artifact's completeness level with verbatim evidence, and determines each artifact's L (AC-L / OR-L). Extract-only, never judges defects. Outputs a two-layer IR (objects + references) for the inspection stage. Use when you need to first extract logic artifacts from a document before inspecting them.
 license: CC BY-SA 4.0
@@ -40,7 +40,7 @@ The words in this file mean exactly the following. Nothing else.
 
 A pure-prompt, zero-dependency **pre-inspection extraction** skill that runs before `sanityops-inspect-only`. It turns any user-submitted document into "inspectable artifacts + verbatim evidence".
 
-It only extracts, only classifies, only labels completeness. **It does not judge defects** — PASS/FAIL is the job of the seven-stage inspection that follows.
+It only extracts, only classifies, only labels completeness. **It does not judge defects** — PASS/FAIL is the job of the direct S/M inspection that follows.
 
 Three inviolable principles:
 
@@ -437,7 +437,7 @@ full original  >  original · variable unexpanded  >  assembled  >  incomplete  
 | **full original** | Verbatim copy, complete | All |
 | **original · variable unexpanded** | Verbatim copy, but has unexpanded variables that expand into rules | All except checks that depend on those variables |
 | **assembled** | Schema assembled from code | Structure and contradiction checks all run; "a field is missing some constraint" is judged per field (see below) |
-| **incomplete** | Artifact incomplete, missing base fields | Only checks on the fields actually provided |
+| **incomplete** | Artifact incomplete, missing base fields | All checks run; a missing base field is itself a fact to check, never a reason to skip that domain |
 | **summary** | Summarized / transcribed / does not match the original | Only contradiction checks, not "what is missing" |
 | **not inspectable** | Cannot be extracted | No checks; only record the reason |
 
@@ -495,7 +495,7 @@ For the user-facing output, collapse the two dimensions into **one unified label
 
 ### 8.5 When uncertain
 
-- If L cannot be judged from the available content (e.g. "summary" fidelity), emit `L = undetermined` and let the downstream structural-fact gate decide "whether to check"; the downstream then reports severity as `—` (reference level) per `_meta.md` §4, and records "L undetermined" in the report rather than picking an L column.
+- If L cannot be judged from the available content (e.g. "summary" fidelity), emit `L = undetermined` and let the downstream structural-fact gate decide "whether to check"; the downstream then reports severity as `—` (reference level), and records "L undetermined" in the report rather than picking an L column.
 - L does **not** decide "whether to check", but it **does** decide whether a result enters the defect grade: `∅` (this L assigns no P) and `undetermined` (reported as `—` downstream) both drop a finding to reference level. A wrong L therefore **can** suppress a defect — an L1 misjudgment can turn a P0/P1 finding into a non-graded reference note. Never present a wrong L as harmless.
 
 ## 9. Evidence
@@ -617,7 +617,7 @@ Materialize the IR to a file and, inside it, embed one `<!-- ir-core -->` JSON b
 ## 13. Handoff to sanityops-inspect-only
 
 ```
-Original document → [pre-inspection extraction layer] → two-layer IR (objects + references, each object tagged with L) → [seven-stage inspection]
+Original document → [pre-inspection extraction layer] → two-layer IR (objects + references, each object tagged with L) → [direct S/M inspection]
 ```
 
-The pre-inspection layer does not change the seven-stage logic; it only changes what is fed into it — the two-layer IR (with L tagging) replaces the flat artifact list. The IR is handed down both in-context and as a materialized file. "Not inspectable" objects are listed in the final report as input notes, producing no defect conclusion.
+The pre-inspection layer does not change the inspection logic; it only changes what is fed into it — the two-layer IR (with L tagging) replaces the flat artifact list. The IR is handed down both in-context and as a materialized file. "Not inspectable" objects are listed in the final report as input notes, producing no defect conclusion.

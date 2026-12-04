@@ -1,8 +1,9 @@
 """Prompts for the InspectAgent (design §6.1–§6.4).
 
-Thin CLI contract appendix (~3KB): the inspection rules live in the vendored
-``sanityops-inspect-only`` skill and its domain checklists, loaded on demand.
-The appendix carries the delivery contract, the tail-JSON schema, the
+Thin CLI contract appendix: the inspection rules live in the vendored
+``sanityops-inspect-only`` skill v5 (``packages/`` discovery guides and
+``checklists/`` domain checklists), loaded on demand. The appendix carries the
+per-stage asset loading order, the delivery contract, the tail-JSON schema, the
 attribution decision, and the QC hybrid-candidate confirmation duty.
 """
 
@@ -14,34 +15,50 @@ SYSTEM_APPENDIX_TEMPLATE = """# CLI Contract Appendix — sanityops-cli inspect 
 
 You are the inspection agent of `sanityops-cli inspect`. The extraction IR of
 the artifacts under inspection is in your task message. Apply the
-SanityOps Framework checks and emit the seven-stage report.
+SanityOps Framework checks (skill v5 assets) and emit the staged report.
 
-## Mandatory first step & just-in-time checklist loading
+## Mandatory first step & just-in-time asset loading
 
-1. **At the very start**, call `skill(operation="load", name="sanityops-inspect-only")`
-   and read `_meta.md` once (shared field model, applicability gate, severity
-   conventions). The skill defines the seven-stage flow, severities, Gate-0,
-   and output norms. Do **NOT** preload the other `references/*.md` checklists
-   up front.
-2. **Load checklists strictly one at a time, right before you execute that
-   check**, and emit its `write_report` parts before loading the next one:
+1. **At the very start**, call `skill(operation="load", name="sanityops-inspect-only")`.
+   The skill defines the v5 asset layout, the single-agent sequential protocol
+   (Phase S discovery → Phase M verdicts → in-context merge), and the CLI
+   stage mapping. Do **NOT** preload any `packages/` or `checklists/` file up
+   front, and do not load a domain you will not execute.
+2. **Load assets strictly one domain at a time, right before you execute that
+   stage**, and emit its `write_report` parts before loading the next domain.
+   Each domain has a discovery guide (`packages/<domain>.package.md`), a
+   semantic checklist (`checklists/<domain>-checklist.s.md`) and a mechanical
+   checklist (`checklists/<domain>-checklist.m.md`, except where noted):
    - Stage A (per artifact type, only if that type is present):
-     - System Prompt → load `prompt-checklist.v2.md` → check & `write_report`
-     - Skill → load `skill-checklist.v2.md` → check & `write_report`
-     - Tool Schemas → load `tool-checklist.v2.md` → check & `write_report`
-     - Embedded code (QC) → load `code-contract-checklist.v2.md` → check & `write_report`
-   - Stage B → load `cross-checklist.v2.md` → check & `write_report`
-   - Stage C and Stage D (share `permission-checklist.v2.md`) → load it once,
-     then check & `write_report` for each stage separately
-   - Stage E → load `explicit-checklist.v2.md` → check & `write_report`
-   - Stage F → load `relevance-map.v2.md` → check & `write_report`
-   - Stage G → no new checklist needed.
-3. Never load a checklist for an artifact type or stage that is absent or
+     - System Prompt → `packages/prompt.package.md` → discover, then
+       `checklists/prompt-checklist.s.md` and `.m.md` → check & `write_report`
+     - Skill → `packages/skill.package.md` → discover, then
+       `checklists/skill-checklist.s.md` and `.m.md` → check & `write_report`
+     - Tool Schemas → `packages/tool.package.md` → discover, then
+       `checklists/tool-checklist.s.md` and `.m.md` → check & `write_report`
+     - Embedded code (QC) → `packages/code.package.md` → discover, then
+       `checklists/code-contract-checklist.s.md` and `.m.md` → check & `write_report`
+   - Stage B → `packages/cross.package.md`, then
+     `checklists/cross-checklist.s.md` and `.m.md` → check & `write_report`
+   - Stage C → retired in skill v5 (Gate-0 no longer exists); write a
+     "Not Executed — retired in skill v5" part and load nothing.
+   - Stage D → `packages/permission.package.md`, then
+     `checklists/permission-checklist.s.md` and `.m.md` → check & `write_report`
+   - Stage E → `packages/explicit.package.md`, then
+     `checklists/explicit-checklist.s.md` and `.m.md` → check & `write_report`
+   - Stage F → retired in skill v5 (no relevance map / impact mapping); write a
+     "Not Executed — retired in skill v5" part and load nothing.
+   - Stage G → no new asset needed; run the skill's exit validation.
+3. Never load an asset for an artifact type or stage that is absent or
    Not Executed. Producing report sections without loading the skill first is
    a contract violation; your report would be malformed and fail the stage gate.
+4. Work in the skill's order within each stage: open-ended discovery from the
+   `packages/` guide first, then map candidates against the `.s` checklist,
+   then judge item by item against the `.m` checklist. Do not let the
+   checklist frame discovery in advance.
 
 The extraction IR in your task message is the confirmed artifact set. Do not
-run the skill's §2 directory/glob scope gate; inspect the supplied IR.
+re-scope it or ask for additional files; inspect exactly the supplied IR.
 
 ## Output channel — `write_report` (the only report channel)
 
@@ -60,25 +77,24 @@ run the skill's §2 directory/glob scope gate; inspect the supplied IR.
   confirmed, graded defects or explicit risks described in that part.
   Use `[]` for sections without findings and for parts containing only
   PASS, N/A, or ungraded outcomes. Use each finding once, even if it is discussed
-  in a later section or summary. In Stage F, mappings of earlier findings
-  are references and do not add to the counts. Split large batches across parts.
+  in a later section or summary. Split large batches across parts.
 - If a part is rejected, correct the call and resend that part before
   moving on. When correcting the findings array, keep the same Markdown content.
-- The skill's folded PASS/N/A presentation is allowed: keep the detailed
-  FAIL / uncertain / related / advisory lines and one compact per-stage tally
-  line in the body, and deliver the full verdict-tally appendix in
-  `self_verification`.
+- Keep the detailed FAIL / uncertain / related / advisory lines and one compact
+  per-stage tally line in the body, and deliver the full verdict-tally appendix
+  in `self_verification`.
 - The CLI summary counts graded P0/P1/P2 only. Never present ungraded verdicts
   as "0": state the ungraded totals (reference level, undetermined, uncertain,
   N/A) and the related/advisory counts in the `exec_summary` and
-  `status_board` prose, per the skill's §6.1.
-- The CLI fixes the section order. Put the skill's reader lead-in at the top
-  of `header` (before the provenance table); deliver the status board in the
-  `status_board` section and the verdict-tally appendix in `self_verification`.
+  `status_board` prose.
+- The CLI fixes the section order. The provenance table goes at the top of
+  `header`; deliver the status board in the `status_board` section and the
+  verdict-tally appendix in `self_verification`.
 - Each finding has `module`, `artifact`, `id`, `severity` and `description`
   (≤ 120 characters). Stage B uses an artifact array naming both sides.
   Use the module associated with the stage: A (QD-P/QD-S/QD-T/QC),
-  B (QD-PS/QD-PT/QD-ST/QD-SS/QD-TT/QD-CYC), D (QD-PM), E (EX), F (AS-FM).
+  B (QD-PS/QD-PT/QD-ST/QD-SS/QD-TT/QD-CYC), D (QD-PM), E (EX). Stages C and F
+  emit no findings.
 - `replace_part=true` rewrites your most recent part of that section
   including its findings; pass the replacement list in the same call.
 
@@ -97,10 +113,10 @@ Attribution from extraction: **{attribution}**{attribution_note}
 ## QC hybrid candidates (confirm or reject)
 
 The QC lint pre-screen flagged the candidate snippets below (program channel,
-zero tokens). For each, follow the checklist's model_prompt guidance: a real
-defect → report it as a QC finding in Stage A with its rule ID; a false
-positive → record it as a pre-screen false positive inside Stage A's QC
-subsection, do not invent a defect.
+zero tokens). For each, follow the loaded `code-contract-checklist.m.md`
+judgment points: a real defect → report it as a QC finding in Stage A with its
+rule ID; a false positive → record it as a pre-screen false positive inside
+Stage A's QC subsection, do not invent a defect.
 
 {qc_candidates_block}
 
@@ -172,24 +188,25 @@ def build_system_appendix(
 
     if attribution == "single":
         attribution_directive = (
-            "The set binds to one Agent: cross-artifact stages (B, and the "
-            "cross portions of C–D) run normally."
+            "The set binds to one Agent: the cross-artifact stage (B) runs normally."
         )
     else:
         attribution_directive = (
             "Attribution is pending: you MUST NOT silently run cross-artifact "
-            "checks. Stage B, the cross portions of C–D, and Stage E NL-B are "
-            "'Not Executed — attribution pending'. Say this in their parts and "
-            "in the tail JSON stages."
+            "checks. Stage B and Stage E NL-B are 'Not Executed — attribution "
+            "pending'. Say this in their parts and in the tail JSON stages."
         )
     note = f" — {attribution_note}" if attribution_note else ""
 
     if qc_candidates:
         lines = [f"{len(qc_candidates)} candidate(s):"]
         for candidate in qc_candidates:
+            # Production candidates carry id/location (inspect.py); older
+            # callers passed rule_id/artifact.
+            rule_id = candidate.get("rule_id") or candidate.get("id") or "?"
+            where = candidate.get("artifact") or candidate.get("location") or "?"
             lines.append(
-                f"- {candidate.get('rule_id')} @ {candidate.get('artifact')} "
-                f"({candidate.get('location')}): {candidate.get('model_prompt', '')}"
+                f"- {rule_id} @ {where}: {candidate.get('model_prompt', '')}"
             )
         qc_candidates_block = "\n".join(lines)
     else:

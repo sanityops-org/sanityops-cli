@@ -15,16 +15,32 @@ SKILLS = Path(__file__).resolve().parents[3] / "src" / "sanityops_cli" / "skills
 INSPECT = SKILLS / "sanityops-inspect-only"
 _ALWAYS = (
     "SKILL.md",
-    "references/_meta.md",
-    "references/permission-checklist.v2.md",
-    "references/explicit-checklist.v2.md",
-    "references/relevance-map.v2.md",
-    "references/code-contract-checklist.v2.md",
+    "packages/permission.package.md",
+    "checklists/permission-checklist.s.md",
+    "checklists/permission-checklist.m.md",
+    "packages/explicit.package.md",
+    "checklists/explicit-checklist.s.md",
+    "checklists/explicit-checklist.m.md",
+    "packages/code.package.md",
+    "checklists/code-contract-checklist.s.md",
+    "checklists/code-contract-checklist.m.md",
 )
 _BY_TYPE = {
-    "prompt": "references/prompt-checklist.v2.md",
-    "tool": "references/tool-checklist.v2.md",
-    "skill": "references/skill-checklist.v2.md",
+    "prompt": (
+        "packages/prompt.package.md",
+        "checklists/prompt-checklist.s.md",
+        "checklists/prompt-checklist.m.md",
+    ),
+    "tool": (
+        "packages/tool.package.md",
+        "checklists/tool-checklist.s.md",
+        "checklists/tool-checklist.m.md",
+    ),
+    "skill": (
+        "packages/skill.package.md",
+        "checklists/skill-checklist.s.md",
+        "checklists/skill-checklist.m.md",
+    ),
 }
 
 
@@ -49,9 +65,13 @@ class TestEstimateTokens:
 
 
 def _measured_load(types: set[str]) -> int:
-    paths = list(_ALWAYS) + [_BY_TYPE[t] for t in sorted(types) if t in _BY_TYPE]
+    paths = list(_ALWAYS)
+    for t in sorted(types):
+        paths.extend(_BY_TYPE.get(t, ()))
     if len(types & {"prompt", "tool", "skill"}) >= 2:
-        paths.append("references/cross-checklist.v2.md")
+        paths.append("packages/cross.package.md")
+        paths.append("checklists/cross-checklist.s.md")
+        paths.append("checklists/cross-checklist.m.md")
     return sum(estimate_tokens((INSPECT / p).read_text(encoding="utf-8")) for p in paths)
 
 

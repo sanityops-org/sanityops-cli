@@ -43,31 +43,30 @@ def derive_injection_budget(
 
 
 def estimate_skill_reserve(artifact_types: set[str]) -> int:
-    """Expected lazy-load reserve per the §6.6 table (approximate, CJK-aware).
+    """Expected lazy-load reserve for the v5 skill assets (approximate, CJK-aware).
 
-    Always loaded for any artifact set: the inspect SKILL.md, ``_meta``, and
-    the permission / explicit / relevance-map / code-contract checklists. The
-    per-type checklists and the cross checklist follow the set composition.
-    Values are measured on the vendored v2 skill plus a safety margin;
-    ``test_reserve_covers_measured_reference_loads`` keeps them above the
-    measured file sizes. Update the constants whenever the vendored references
-    change: the guard only proves coverage of the files present at test time.
+    Always loaded for any artifact set: the inspect SKILL.md plus the
+    permission, explicit and code-contract domains (discovery guide + ``.s`` and
+    ``.m`` checklists each). The per-type domains and the cross domain follow
+    the set composition. Values are measured on the vendored v5 skill plus a
+    safety margin; ``test_reserve_covers_measured_reference_loads`` keeps them
+    above the measured file sizes. Update the constants whenever the vendored
+    assets change: the guard only proves coverage of the files present at test
+    time.
     """
-    # An empty artifact set still loads the always-required references below.
-    reserve = 18_000  # inspect SKILL.md
-    reserve += 3_000  # _meta (shared definitions)
-    reserve += 11_000  # permission-checklist (Stage D)
-    reserve += 5_000  # explicit-checklist (Stage E)
-    reserve += 9_000  # relevance-map (Stage F)
-    reserve += 3_000  # code-contract-checklist (Stage A QC)
+    # An empty artifact set still loads the always-required domains below.
+    reserve = 6_000  # inspect SKILL.md
+    reserve += 5_500  # permission domain (package + checklist s + m)
+    reserve += 3_500  # explicit domain (package + checklist s + m)
+    reserve += 2_000  # code-contract domain (package + checklist s + m)
     if "prompt" in artifact_types:
-        reserve += 5_500  # prompt-checklist
+        reserve += 5_000  # prompt domain
     if "tool" in artifact_types:
-        reserve += 4_000  # tool-checklist
+        reserve += 3_500  # tool domain
     if "skill" in artifact_types:
-        reserve += 4_500  # skill-checklist
+        reserve += 4_000  # skill domain
     if len(artifact_types & {"prompt", "skill", "tool"}) >= 2:
-        reserve += 4_500  # cross-checklist
+        reserve += 3_500  # cross domain
     return reserve
 
 

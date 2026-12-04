@@ -6,7 +6,7 @@ A command-line tool for static defect inspection of AI logical artifacts (System
 
 ## Features
 
-- **Skill-based two-stage inspection** — an extraction stage segments the documents into inspectable artifacts, then a seven-stage inspection flow checks them against the SanityOps Framework checklists
+- **Skill-based two-stage inspection** — an extraction stage segments the documents into inspectable artifacts, then a staged inspection flow checks them against the SanityOps Framework v5 checklists
 - **Multiple artifact types** — Inspect System Prompts, Skills, and Tool Schemas
 - **Code Contract (QC) lint** — a zero-token program check runs before any LLM spend
 - **CI/CD friendly** — Non-interactive runs, configuration via environment variables, dated markdown reports for pipeline artifacts, `--strict` exit gates
@@ -101,7 +101,7 @@ skills:
 ### 3. Run Inspection
 
 ```bash
-# Standard run: extraction + seven-stage inspection
+# Standard run: extraction + staged inspection
 sanityops-cli inspect
 
 # Skip the extraction stage (inject configured files verbatim, no upload)
@@ -212,7 +212,9 @@ CLI flags (`--timeout`, `--token-budget`) override these values when explicitly 
 
 ### Inspect Skills
 
-The inspection rules are maintained in the [`sanityops-inspector`](https://github.com/sanityops-org/sanityops-inspector) repository and vendored into this package (`src/sanityops_cli/skills/`) as two skills: `sanityops-extract-only` (artifact extraction into the two-layer IR) and `sanityops-inspect-only` (the seven-stage flow plus its `references/` checklists). The upstream `sanityops-inspector` wrapper is not vendored because `sanityops-cli inspect` already runs both stages back-to-back. The vendored copy records its upstream commit in `src/sanityops_cli/skills/VERSION.json`; a scheduled GitHub Actions workflow updates it and opens a pull request when upstream changes.
+The inspection rules are maintained in the [`sanityops-inspector`](https://github.com/sanityops-org/sanityops-inspector) repository and vendored into this package (`src/sanityops_cli/skills/`) as two skills: `sanityops-extract-only` (artifact extraction into the two-layer IR) and `sanityops-inspect-only` (skill v5, with its `checklists/` domain checklists and `packages/` discovery guides). The upstream `sanityops-inspector` wrapper is not vendored because `sanityops-cli inspect` already runs both stages back-to-back. The vendored copy records its upstream commit in `src/sanityops_cli/skills/VERSION.json`; a scheduled GitHub Actions workflow updates it and opens a pull request when upstream changes.
+
+The report keeps its historical stage letters. With skill v5, **stage C (Gate-0 admission) and stage F (impact outlook) are retired**: v5 carries no `G0-*` items and no relevance map, so both stages are reported as "Not Executed — retired in skill v5" rather than run from memory.
 
 ### Logging
 

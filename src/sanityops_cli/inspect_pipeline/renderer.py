@@ -27,7 +27,7 @@ STAGE_A_MODULES = ("QD-P", "QD-S", "QD-T", "QC")
 CROSS_MODULES = ("QD-PS", "QD-PT", "QD-ST", "QD-SS", "QD-TT", "QD-CYC")
 PM_MODULES = ("QD-PM",)
 EX_MODULES = ("EX",)
-IMPACT_MODULES = ("AS-FM",)  # Stage F — verbose only
+# Stage F (impact mapping) is retired in skill v5; no module maps to it.
 
 _SEVERITY_STYLE = {"P0": "bold red", "P1": "yellow", "P2": "cyan"}
 
@@ -144,13 +144,12 @@ def render_inspection_summary(
         ("B", "Cross", CROSS_MODULES),
         ("D", "QD-PM", PM_MODULES),
         ("E", "Explicit Risk", EX_MODULES),
-        ("F", "Impact mapping", IMPACT_MODULES),
     )
     previous_has_findings = False
     for stage, title, modules in groups:
         rows = _findings_for_modules(findings, modules)
         if not verbose and stage not in {"B", "E"}:
-            if not rows or (stage == "F" and all(f.get("severity") != "P0" for f in rows)):
+            if not rows:
                 continue
         if sections and (rows or previous_has_findings):
             sections.append(Text())

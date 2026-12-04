@@ -111,14 +111,15 @@ class TestRenderer:
         # bold-red explicit-signal line and red panel borders in ANSI
         assert "\x1b[1;31m" in html
 
-    def test_stage_f_only_verbose(self):
+    def test_retired_stage_f_has_no_group(self):
+        # Stage F (impact mapping) was retired in skill v5.
         console = Console(record=True, width=120)
         render_inspection_summary(console, summary())
         assert "Impact mapping" not in console.export_text()
 
         console2 = Console(record=True, width=120)
         render_inspection_summary(console2, summary(), verbose=True)
-        assert "Impact mapping" in console2.export_text()
+        assert "Impact mapping" not in console2.export_text()
 
     def test_warnings_and_failed_status(self):
         console = Console(record=True, width=120)

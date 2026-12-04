@@ -12,8 +12,7 @@ regex replacements, so it is coupled to the vendored skill's wording. When
 ``_replace_expected`` / ``_sub_expected`` log a warning for any pattern that
 no longer matches, and
 ``tests/unit/inspect_pipeline/test_skill_runtime.py::TestRewriteDriftDetection``
-fails when the current skill stops matching every guarded pattern.
-"""
+fails when the current skill stops matching every guarded pattern."""
 
 from __future__ import annotations
 
@@ -37,7 +36,9 @@ from sanityops_agent.tools.registry import ToolRegistry
 logger = logging.getLogger(__name__)
 
 EXPECTED_SKILLS = ("sanityops-inspect-only", "sanityops-extract-only")
-CHECKLIST_NAME = "code-contract-checklist.v2.md"
+#: Rule-asset directories the inspect skill may carry (v5: checklists/packages;
+#: pre-v5: references). At least one must exist.
+ASSET_DIRS = ("checklists", "packages", "references")
 
 
 def default_cache_root() -> Path:
@@ -191,8 +192,10 @@ def validate_vendor(skills_dir: Path) -> list[str]:
                     f"!= VERSION.json {recorded_version}"
                 )
 
-    if not (skills_dir / CHECKLIST_NAME).is_file():
-        warnings.append(f"{CHECKLIST_NAME} missing")
+    if not any((skills_dir / "sanityops-inspect-only" / name).is_dir() for name in ASSET_DIRS):
+        warnings.append(
+            "inspect skill has no rule assets (looked for: " + ", ".join(ASSET_DIRS) + ")"
+        )
     return warnings
 
 
@@ -238,13 +241,52 @@ class CliSkillTool(SkillTool):
         return ToolResult(content=_rewrite_skill_for_cli(name, text))
 
 
-_CLI_HEADER_SECTION = """7. **Report header (mandatory on every report and every stage-only report)** — exactly these provenance facts:
-   - CLI-provided report header data (see the `header` section of the CLI Contract Appendix: `cli`, `framework`, `model`, `date`, `project`);
-   - Review note: `Extraction and inspection were performed in separate agent contexts without an independent human or second-engine verifier.` (omit the extraction clause when extraction was skipped);
-   - Specification baseline: `SanityOps Framework v1.1 (2026-10 release)`;
-   - Fidelity tier per artifact set: `full` / `incomplete` / `summary` (per-object) — when `incomplete` or `summary`, state which rule families were not run.
+_CLI_BANNER_SECTION = """## 0. Startup banner (CLI-managed)
 
-   Never omit the report header to save tokens. Do not emit host-model labels, unofficial-result disclaimers, or upgrade prompts: this is the CLI's own inspection run."""
+The `sanityops-cli` pipeline prints its own run header and provenance table
+through the `header` report section. Do not print a startup banner, product
+name or version line, and do not add emoji before the report: emit the CLI
+report sections instead."""
+
+
+_CLI_REPORT_SECTION = """### 2.5 Deliver the report through `write_report`
+
+This skill runs inside the `sanityops-cli` inspection agent. The CLI Contract
+Appendix in the system prompt defines the report: the section vocabulary
+(`header`, `exec_summary`, `glossary`, `input_notes`, stages `A`–`G`,
+`status_board`, `self_verification`), the findings object schema, the call
+order, and the delivery rules. Those override the standalone report template
+of earlier skill revisions: do not write `report.md`, do not create files, and
+do not emit the skill's own Summary/Findings template.
+
+Map the inspection onto the CLI stages: stage A carries the single-artifact
+results (one domain per artifact type), stage B the cross-artifact results,
+stage D the permission results, stage E the explicit-risk results, and stage G
+the self-verification statement. Fold PASS/N/A presentation per the appendix.
+
+Before finishing, still apply the rule-level exit checks to every delivered
+finding:
+
+1. the `rule_id` exists in the loaded `checklists/*.md` (no fabricated ID);
+2. the finding matches that rule's definition (no misattribution);
+3. the severity matches the current L column or a recorded escalation;
+4. no duplicate (same rule_id, object, location and fact).
+
+Validation reads only the loaded checklists and the report itself; it does not
+re-read the artifact or re-run the phases.
+
+## 3. Retired stages in the CLI pipeline
+
+The CLI report keeps its historical stage letters for continuity. Two stages
+have no rule assets in skill v5 and must be reported as not executed:
+
+- **Stage C (permission admission):** v5 removed the Gate-0 admission check;
+  the permission checklists carry no `G0-*` items.
+- **Stage F (impact outlook):** v5 removed the relevance map; there is no
+  `AS-*`/`FM-*` mapping asset.
+
+Write one part for each saying it is Not Executed and why. Do not invent
+Gate-0 items or impact mappings from memory."""
 
 
 _CLI_OVERRIDE_NOTE = """
@@ -254,10 +296,10 @@ _CLI_OVERRIDE_NOTE = """
 ## CLI runtime override (sanityops-cli)
 
 This skill is loaded inside the `sanityops-cli` inspect pipeline. Where the
-standalone-skill framing above conflicts with the CLI contract appendix, the
-appendix wins: the report header uses the CLI-provided provenance fields (no
-host-model self-declaration, unofficial-result disclaimer, or upgrade prompt),
-and every report section is delivered through the CLI's `write_report` tool.
+standalone-skill framing above conflicts with the CLI Contract Appendix in the
+system prompt, the appendix wins: the report is delivered through the CLI's
+`write_report` tool, the CLI supplies the provenance header, and the CLI's
+stage vocabulary replaces this skill's own report template.
 """
 
 
@@ -305,124 +347,59 @@ def _rewrite_inspect_skill_for_cli(text: str) -> str:
 
     The vendored skill is written for a host model running it standalone.
     Inside the CLI it is executed by the inspection agent, so the standalone
-    disclaimers, the host-model report header, and the upgrade pointers are
-    replaced with the CLI contract.
+    banner and the report template/delivery rules are replaced with the CLI
+    contract. The inspection method (staged loading, Phase S, Phase M, merge)
+    is left untouched.
     """
     text = _replace_expected(
         text,
-        "— executed by you, the host model, applying the condensed checklists in "
-        "`references/`. Zero dependencies: no CLI, no scripts, no network calls.",
-        "— executed by the CLI's inspection agent, applying the condensed "
-        "checklists in `references/`. The CLI provides the execution "
-        "environment; the skill itself remains prompt-only.",
-        "standalone introduction",
+        "writes no intermediate candidate files, and by default delivers only "
+        "`report.md`.**",
+        "writes no intermediate candidate files, and delivers only the CLI "
+        "report assembled through `write_report`.**",
+        "operating boundary",
     )
     text = _replace_expected(
         text,
-        "- The official `sanityops-cli` or any SaaS — condensed minimal rule sets, "
-        "with the Permission stage as the exception (it runs the full 43-item set); "
-        "still not the full specification.\n",
-        "",
-        "official-cli bullet",
+        "5. Write report.md once",
+        "5. Deliver the report through `write_report` (see 2.5)",
+        "protocol delivery step",
     )
+    # The banner section runs from its heading to the next section.
     text = _sub_expected(
         text,
-        r", and an upgrade pointer \(full inspection via `sanityops-cli`[^)]*\)",
-        "",
-        "executive-summary upgrade pointer",
+        r"## 0\. Startup banner[\s\S]*?(?=\n## 1\. Inspection assets)",
+        _CLI_BANNER_SECTION,
+        "startup banner",
     )
-    # Item 7 spans from its heading to the next numbered item; anchoring there
-    # keeps the rewrite stable if the closing sentence is reworded.
+    # §2.5 and §3 (report template + delivery rules) are superseded by the CLI
+    # contract; §4 (do not fall back to the heavy flow) still applies.
     text = _sub_expected(
         text,
-        r"7\. \*\*Report header \(mandatory on every report and every stage-only report\)\*\*"
-        r"[\s\S]*?(?=\n\n8\. \*\*Self-verification statement\*\*)",
-        _CLI_HEADER_SECTION,
-        "report header",
-    )
-    text = _replace_expected(
-        text,
-        "the report header carries all six provenance facts (§6.7)",
-        "the report header carries the CLI provenance facts (§6.7)",
-        "Stage G header count",
-    )
-    text = _replace_expected(
-        text,
-        "the per-rule verdicts and Impact Cards are the detail behind it.",
-        "the per-rule verdicts and impact-outlook mappings are the detail behind it.",
-        "Impact Cards wording",
-    )
-    text = _replace_expected(
-        text,
-        "for raw or mixed documents run sanityops-inspector (extract + inspect) instead.",
-        "for raw or mixed documents run the CLI extraction stage first.",
-        "wrapper reference",
-    )
-    text = _replace_expected(
-        text,
-        "the report ends with a verdict-tally appendix",
-        "the verdict-tally appendix is delivered in the CLI's `self_verification` section",
-        "verdict-tally appendix",
-    )
-    text = _replace_expected(
-        text,
-        "that PASS and N/A lines are folded and the ledger is available on request, "
-        "and that the result is a single-model self-audit rather than an official engine conclusion.",
-        "that PASS and N/A lines are folded and the ledger is available on request. "
-        "Do not add an unofficial-result disclaimer or a host-model label: this is the "
-        "CLI's own inspection run.",
-        "reader lead-in disclaimer",
-    )
-    text = _replace_expected(
-        text,
-        "scoring is out of scope for this inspector (full scoring lives in "
-        "`sanityops-cli` / platform, which read the checklist's `score_weight`)",
-        "scoring is out of scope for this inspector (the SanityOps Platform "
-        "computes scores from the checklist's `score_weight`)",
-        "scoring note",
-    )
-    text = _replace_expected(
-        text,
-        "Specification source: `sanityops-org/sanityops-framework` — the implementing "
-        "CLI (`sanityops-org/sanityops-cli`, Apache 2.0) is NOT required by this skill.",
-        "Specification source: `sanityops-org/sanityops-framework` — this skill is "
-        "executed by the implementing CLI (`sanityops-org/sanityops-cli`, Apache 2.0).",
-        "implementing-CLI note",
-    )
-    text = _sub_expected(
-        text,
-        r"\n## 10\. Further reading & upgrade\n[\s\S]*?(?=\n## Appendix A)",
-        "",
-        "further reading section",
+        r"### 2\.5 Write the report once[\s\S]*?(?=\n## 4\. Do not fall back to the heavy flow)",
+        _CLI_REPORT_SECTION,
+        "report template",
     )
     return text
-
-
-def rewrite_reference_for_cli(path: Path, text: str) -> str:
-    """Adapt vendored reference checklists for the CLI static inspection."""
-    if path.name != "relevance-map.v2.md":
-        return text
-    return _replace_expected(
-        text,
-        "**Recommended Validation — NOT run by this inspector**",
-        "**Recommended Validation — not run in this CLI static inspection**",
-        "relevance-map validation label",
-    )
 
 
 def _rewrite_hint_for_cli(text: str) -> str:
     out: list[str] = []
     for line in text.splitlines(keepends=True):
         if line.startswith("- Read files: `cat "):
+            # The framework hint hardcodes a pre-v5 ``references/xxx.md`` path.
+            # Keep the absolute skill directory but point at a real file and
+            # name the v5 asset directories.
+            rest = line[len("- Read files: `cat ") :].rstrip("\n").rstrip("`")
+            skill_dir = rest.split("/references/", 1)[0]
             out.append(
-                line.replace("- Read files: `cat ", "- Read files: use the read tool on `")
-                .rstrip("\n")
-                + "\n"
+                f"- Read files: use the read tool on an absolute path under `{skill_dir}`"
+                " (e.g. `SKILL.md`, `packages/*.package.md`, `checklists/*.md`)\n"
             )
         elif line.startswith("- Search content: `rg "):
             out.append(
                 "- Search content: read the relevant file under the skill's"
-                " `references/` with the read tool\n"
+                " asset directories with the read tool\n"
             )
         elif line.startswith("- Execute scripts: `python "):
             out.append("- Scripts: this CLI does not execute skill scripts\n")

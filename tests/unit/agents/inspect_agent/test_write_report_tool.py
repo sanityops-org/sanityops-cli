@@ -68,8 +68,9 @@ class TestValidation:
 
 
 class TestFindingsSchema:
-    def test_finding_sections_are_a_b_d_e_f(self):
-        assert _FINDING_SECTIONS == frozenset({"A", "B", "D", "E", "F"})
+    def test_finding_sections_are_a_b_d_e(self):
+        # Stage F (impact mapping) is retired in skill v5: no AS-*/FM-* module.
+        assert _FINDING_SECTIONS == frozenset({"A", "B", "D", "E"})
 
     def test_schema_requires_findings_only_for_finding_sections(self):
         tool = WriteReportTool(require_findings=True)
@@ -86,9 +87,9 @@ class TestFindingsSchema:
         jsonschema = pytest.importorskip("jsonschema")
         schema = WriteReportTool(require_findings=True).parameters
         validator = jsonschema.Draft202012Validator(schema)
-        for section in ("C", "G", "header", "status_board"):
+        for section in ("C", "F", "G", "header", "status_board"):
             assert not list(validator.iter_errors({"section": section, "content": "x"}))
-        for section in ("A", "B", "D", "E", "F"):
+        for section in ("A", "B", "D", "E"):
             assert list(validator.iter_errors({"section": section, "content": "x"}))
         assert not list(
             validator.iter_errors({"section": "A", "content": "x", "findings": []})

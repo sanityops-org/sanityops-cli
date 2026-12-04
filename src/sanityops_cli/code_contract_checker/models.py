@@ -8,7 +8,7 @@ from typing import Any
 
 
 class QCRuleID(StrEnum):
-    """Code Contract rule IDs (17-item checklist v2)."""
+    """Code Contract rule IDs (17-item code-contract checklist)."""
 
     QC_0_1 = "QC-0.1"  # Syntax Parsability
     QC_0_2 = "QC-0.2"  # Language Declaration
@@ -186,11 +186,11 @@ class QCInspectionResult:
         return GateResult.FAIL if self.p0_count > 0 else GateResult.PASS
 
 
-# Rule metadata — 17-item checklist v2 (vendored at
-# skills/code-contract-checklist.v2.md §2). ``name``/``severity`` are verbatim
-# from the checklist index; ``engine`` mirrors the checklist's engine column
-# (Automated / Semi-automated / Pattern match; QC-0.x has no engine column in
-# the checklist and follows design §7.1's program/hybrid split).
+# Rule metadata — 17-item code-contract checklist (vendored under
+# skills/sanityops-inspect-only/checklists/code-contract-checklist.{m,s}.md §2).
+# ``name``/``severity`` are verbatim from the checklist index; ``engine`` and
+# ``hybrid`` are this CLI's own pre-screen classification (design §7.1) — skill
+# v5 carries no engine column.
 # ``hybrid`` marks the four pre-screen→model-confirm items.
 RULE_DEFINITIONS: dict[QCRuleID, dict[str, Any]] = {
     QCRuleID.QC_0_1: {

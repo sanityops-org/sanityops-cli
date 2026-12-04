@@ -667,13 +667,13 @@ def test_inspect_non_verbose_shows_stage_status_for_both_agents(monkeypatch, tmp
     assert result.exit_code == 0, result.output
     assert recorded_stages == [
         "Extracting artifacts (agent loop)...",
-        "Running seven-stage inspection (agent loop)...",
+        "Running staged inspection (agent loop)...",
     ]
 
     recorded_stages.clear()
     result_skip = harness.run(tmp_path, "--skip-extract")
     assert result_skip.exit_code == 0, result_skip.output
-    assert recorded_stages == ["Running seven-stage inspection (agent loop)..."]
+    assert recorded_stages == ["Running staged inspection (agent loop)..."]
 
     recorded_stages.clear()
     result_verbose = harness.run(tmp_path, "--verbose")
