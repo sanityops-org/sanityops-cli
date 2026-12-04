@@ -1,9 +1,9 @@
 """inspect command — sanityops CLI Tool.
 
 Skill-based two-agent pipeline (design 2026-11-05):
-  Step 1  QC lint (17-item checklist v2, program channel + hybrid pre-screen)
+  Step 1  QC lint (17-item code-contract checklist, program channel + hybrid pre-screen)
   Step 2  ExtractAgent (skill sanityops-extract-only, store_artifacts protocol)
-  Step 3  InspectAgent (skill sanityops-inspect-only, seven-stage flow)
+  Step 3  InspectAgent (skill sanityops-inspect-only v5, staged flow)
   Step 4  CLI render + persist + exit code matrix (design §9)
 """
 
@@ -590,8 +590,9 @@ def _qc_payload_block(qc_result, *, qc_skipped: bool) -> str:
         )
     if gate == "FAIL":
         lines.append(
-            "- QC-0 did not pass: Stage A QC-1~4 checks MUST be skipped per the "
-            "skill's entry-gate semantics."
+            "- QC-0 baseline did not pass: the CLI program channel skipped the "
+            "dependent QC-1~4 checks. Report the baseline failure and do not "
+            "run those checks from memory."
         )
     return "\n".join(lines)
 
@@ -999,7 +1000,7 @@ def inspect(
         if verbose:
             _print_section("Code Contract Inspection (QC Lint)")
             flow_status.update("Running QC lint checks...")
-            console.print("  Checking: 17-item checklist v2 (program + hybrid pre-screen)")
+            console.print("  Checking: 17-item code-contract checklist (program + hybrid pre-screen)")
 
         qc_started = perf_counter()
         qc_result = qc_checker.check_from_paths(
@@ -1353,14 +1354,14 @@ def inspect(
         console.print(f"  Attribution:  {attribution_status}")
         console.print(f"  Payload:      ≈{estimate_tokens(injection_payload):,} tokens")
         console.print(f"  QC candidates: {len(qc_candidates)}")
-        flow_status.update("Running seven-stage inspection (agent loop)...")
+        flow_status.update("Running staged inspection (agent loop)...")
 
     inspect_started = perf_counter()
     try:
         if verbose:
             outcome = inspect_agent.inspect_sync()
         else:
-            with _stage_status("Running seven-stage inspection (agent loop)..."):
+            with _stage_status("Running staged inspection (agent loop)..."):
                 outcome = inspect_agent.inspect_sync()
     except InspectionFailedError as e:
         # Design §9: report best-effort + prominent warning, exit 2.

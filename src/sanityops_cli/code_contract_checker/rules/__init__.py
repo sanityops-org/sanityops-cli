@@ -1,4 +1,4 @@
-"""Code Contract inspection rules (17-item checklist v2)."""
+"""Code Contract inspection rules (17-item code-contract checklist)."""
 
 from .qc0_baseline import (
     CodeBlock,

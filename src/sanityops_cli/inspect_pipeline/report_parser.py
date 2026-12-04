@@ -14,6 +14,8 @@ STAGE_SECTIONS = tuple("ABCDEFG")
 SEVERITY_RANK = {"P0": 0, "P1": 1, "P2": 2}
 
 #: module → stage mapping (used to guess the stage when recomputing).
+#: Stage F (impact mapping / AS-*) has no rule asset in skill v5, so it no
+#: longer maps any module.
 MODULE_STAGE = {
     "QD-P": "A",
     "QD-S": "A",
@@ -27,7 +29,6 @@ MODULE_STAGE = {
     "QD-CYC": "B",
     "QD-PM": "D",
     "EX": "E",
-    "AS-FM": "F",
 }
 
 #: Module vocabulary from the contract appendix.
@@ -221,8 +222,9 @@ def counts_from_findings(findings: list[dict]) -> dict:
             continue
         module = str(finding.get("module", ""))
         if module == "AS-FM":
-            # Stage F maps earlier defects to candidate impacts; a mapping is a
-            # reference, not a new defect, so it never increments the counts.
+            # Legacy tolerance: pre-v5 reports carried Stage F impact mappings
+            # (AS-*/FM-*), which were references to earlier defects rather than
+            # new ones. Skill v5 has no such asset; ignore any that arrive.
             continue
         bucket = "risk_explicit" if module == "EX" else "inspect"
         key = severity.lower()

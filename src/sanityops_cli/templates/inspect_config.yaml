@@ -49,7 +49,6 @@ logging:
 # Defect check configuration (optional)
 # Controls defect-check behavior and execution flags.
 defect_check:
-  # force_permission: false       # Force run QD-PM even if Gate-0 preconditions fail (cli: --force-pm)
   # concurrency: 2                # Max concurrent LLM calls (recommended: 2-3 for local/private GPU, 5 for cloud)
   # request_timeout: 120          # Per-request LLM timeout in seconds (default: 120s)
 

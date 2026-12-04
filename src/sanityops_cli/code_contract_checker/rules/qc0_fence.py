@@ -1,6 +1,6 @@
 """QC-0.4 Fence Integrity (program) and QC-0.5 Language-Content Mismatch (hybrid).
 
-QC-0.4 runs a fence state machine over raw markdown (checklist v2 §2):
+QC-0.4 runs a fence state machine over raw markdown (code-contract checklist §2):
 opening/closing backtick runs must match, and no fence may remain open at EOF.
 QC-0.5 is a keyword-profile pre-screen whose hits are Candidates awaiting model
 confirmation (design §7.3) — it never emits a Definitive verdict.

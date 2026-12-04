@@ -8,6 +8,8 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from scripts.ci_sync_skills import (
     DEFAULT_UPSTREAM_URL,
     _find_open_pull_request,
@@ -155,6 +157,66 @@ def test_sync_skills_with_extract_skill(tmp_path: Path) -> None:
             assert extract_item["type"] == "synced"
             assert extract_item["version"] == "2.0.0"
             assert (dummy_dest / "sanityops-extract-only" / "SKILL.md").is_file()
+
+
+def test_sync_skills_v5_layout(tmp_path: Path) -> None:
+    """The v5 layout (checklists/ + packages/) is vendored as a whole tree."""
+    dummy_source = tmp_path / "upstream"
+    skill_dir = (
+        dummy_source
+        / "plugins"
+        / "sanityops-inspector"
+        / "skills"
+        / "sanityops-inspect-only"
+    )
+    (skill_dir / "checklists").mkdir(parents=True)
+    (skill_dir / "packages").mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text("---\nversion: 5.0.0\n---\n# Inspect")
+    (skill_dir / "checklists" / "prompt-checklist.s.md").write_text("| QD-P-1.1 |")
+    (skill_dir / "checklists" / "prompt-checklist.m.md").write_text("| QD-P-2.2.1 |")
+    (skill_dir / "packages" / "prompt.package.md").write_text("# Discover")
+
+    dummy_dest = tmp_path / "dest_skills"
+    dummy_dest.mkdir()
+    version_file = dummy_dest / "VERSION.json"
+
+    with patch("scripts.sync_skills._git") as mock_git:
+        mock_git.side_effect = (
+            lambda args, cwd: "v5_sha" if "rev-parse" in args else "http://dummy/url"
+        )
+        with (
+            patch("scripts.sync_skills.DEST_DIR", dummy_dest),
+            patch("scripts.sync_skills.VERSION_FILE", version_file),
+        ):
+            assert sync(dummy_source, force=True) is True
+            manifest = json.loads(version_file.read_text(encoding="utf-8"))
+            assert manifest["items"]["sanityops-inspect-only"]["version"] == "5.0.0"
+            vendored = dummy_dest / "sanityops-inspect-only"
+            assert (vendored / "checklists" / "prompt-checklist.s.md").is_file()
+            assert (vendored / "packages" / "prompt.package.md").is_file()
+            # No standalone top-level checklist is written any more.
+            assert not (dummy_dest / "code-contract-checklist.v2.md").exists()
+            assert sync(dummy_source) is False
+
+
+def test_sync_rejects_skill_without_rule_assets(tmp_path: Path, capsys) -> None:
+    """A SKILL.md with no checklists/packages/references must not be vendored."""
+    skill_dir = (
+        tmp_path
+        / "upstream"
+        / "plugins"
+        / "sanityops-inspector"
+        / "skills"
+        / "sanityops-inspect-only"
+    )
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text("---\nversion: 5.0.0\n---\n# Inspect")
+
+    with patch("scripts.sync_skills._is_git_checkout", return_value=True):
+        with pytest.raises(SystemExit) as exc:
+            sync(tmp_path / "upstream", force=True)
+    assert exc.value.code == 1
+    assert "no rule assets found" in capsys.readouterr().err
 
 
 def test_check_hash_only_on_vendored_tree() -> None:

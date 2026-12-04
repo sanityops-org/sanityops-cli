@@ -33,8 +33,8 @@ SECTION_ORDER = (
     "self_verification",
 )
 
-#: Stages that emit structured findings (A/B/D/E/F). C, G, and the report
-#: scaffolding do not require a ``findings`` array.
+#: Stages that emit structured findings (A/B/D/E). C, F (retired in skill v5),
+#: G, and the report scaffolding do not require a ``findings`` array.
 _FINDING_SECTIONS = frozenset(MODULE_STAGE.values())
 
 #: Hard per-part ceiling while the prompt asks for ~6000 chars as a soft
@@ -82,7 +82,7 @@ class WriteReportTool(Tool):
             "findings": {
                 "type": "array",
                 "description": (
-                    "Every structured finding described in this part of stage A, B, D, E or F. "
+                    "Every structured finding described in this part of stage A, B, D or E. "
                     "Pass [] for parts without findings. Each finding belongs to one part."
                 ),
                 "items": {
