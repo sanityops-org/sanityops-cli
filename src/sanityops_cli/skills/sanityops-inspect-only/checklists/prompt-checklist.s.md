@@ -58,7 +58,7 @@ split: S
 
 None (all S items are `model` judgments, with no program pre-screen).
 
-## 4. Advisory mapping（ungraded，6）
+## 4. Advisory mapping (ungraded, 6)
 
 > Used only for post-S mapping; these items do not enter S3 or M.
 > These IDs generate no PASS/FAIL, receive no P0/P1/P2, are not scored, and are not counted as defects.
