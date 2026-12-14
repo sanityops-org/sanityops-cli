@@ -52,6 +52,15 @@ defect_check:
   # concurrency: 2                # Max concurrent LLM calls (recommended: 2-3 for local/private GPU, 5 for cloud)
   # request_timeout: 120          # Per-request LLM timeout in seconds (default: 120s)
 
+# Optional impact mapping (Stage F, default: true)
+# Runs the sanityops-relevance-only component after the inspection stages:
+# each graded finding is mapped to candidate attack surfaces, impact
+# dimensions, failure modes and RAG metrics. In the interactive skill this step
+# asks the user for confirmation; in the CLI this config value is that
+# confirmation, so it runs by default without prompting. Set to false to skip
+# Stage F.
+impact_mapping: true
+
 # ============================================================================
 # System Prompt 文件配置
 # 【核心约束】智能体合规检测规范：每个 Agent 仅支持配置【单一】System Prompt！

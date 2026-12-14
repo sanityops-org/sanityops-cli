@@ -163,6 +163,9 @@ def _load_inspect_settings(config_path: Path) -> dict:
     - ``model.context_window`` (fallback: top-level ``context_window``): int (default 200000)
     - ``model.enable_thinking``: bool | None (default None -> inherit ProviderConfig/env)
     - ``qc_lint.declared_dependencies``: list[str] enabling QC-1.2
+    - ``impact_mapping``: bool (default True) — stands in for the user
+      confirmation of the optional ``sanityops-relevance-only`` Stage F; set
+      false to skip it
     Returns {} defaults when the file is absent or malformed.
     """
     defaults: dict = {
@@ -171,6 +174,7 @@ def _load_inspect_settings(config_path: Path) -> dict:
         "context_window": DEFAULT_CONTEXT_WINDOW,
         "enable_thinking": None,
         "declared_dependencies": None,
+        "impact_mapping": True,
     }
     try:
         content = read_file_with_encoding_fallback(config_path)
@@ -210,6 +214,14 @@ def _load_inspect_settings(config_path: Path) -> dict:
         deps = qc_lint.get("declared_dependencies")
         if isinstance(deps, list) and all(isinstance(d, str) for d in deps):
             defaults["declared_dependencies"] = deps
+
+    # Impact mapping runs by default: `impact_mapping: true` (or an absent key)
+    # is the user's confirmation, so the CLI never asks interactively. Only a
+    # real boolean overrides the default; a quoted "true"/"false" is ignored
+    # rather than silently flipping the report contract.
+    impact_mapping = data.get("impact_mapping")
+    if isinstance(impact_mapping, bool):
+        defaults["impact_mapping"] = impact_mapping
 
     return defaults
 
@@ -1307,7 +1319,9 @@ def inspect(
     inspectable_types = {
         a.type for a in extraction_result.artifacts if a.completeness != "not inspectable"
     }
-    skill_reserve = estimate_skill_reserve(inspectable_types)
+    skill_reserve = estimate_skill_reserve(
+        inspectable_types, include_impact_mapping=settings["impact_mapping"]
+    )
     injection_budget = derive_injection_budget(
         context_window=settings["context_window"],
         system_prompt="a" * 12_000,  # ≈3k-token appendix + skills list allowance
@@ -1364,6 +1378,7 @@ def inspect(
         console=console,
         log_manager=log_manager,
         report_language=settings["report_language"],
+        impact_mapping=settings["impact_mapping"],
     )
 
     if verbose:
@@ -1374,6 +1389,9 @@ def inspect(
         console.print(f"  Token budget (cumulative): {inspect_budget:,}")
         console.print(f"  Model input limit per request: {settings['context_window']:,} tokens")
         console.print(f"  Attribution:  {attribution_status}")
+        console.print(
+            f"  Impact mapping: {'enabled (Stage F)' if settings['impact_mapping'] else 'disabled'}"
+        )
         console.print(f"  Payload:      ≈{estimate_tokens(injection_payload):,} tokens")
         console.print(f"  QC candidates: {len(qc_candidates)}")
         flow_status.update("Running staged inspection (agent loop)...")

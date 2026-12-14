@@ -349,6 +349,57 @@ def test_inspect_report_language_plumbed(monkeypatch, tmp_path):
     assert harness.captured["inspect"]["report_language"] == "zh"
 
 
+def test_inspect_impact_mapping_defaults_on(monkeypatch, tmp_path):
+    """Impact mapping runs by default, so the CLI never has to ask."""
+    harness = Harness(monkeypatch, tmp_path)
+    result = harness.run(tmp_path)
+    assert result.exit_code == 0, result.output
+    assert harness.captured["inspect"]["impact_mapping"] is True
+
+
+def test_inspect_impact_mapping_false_disables_stage_f(monkeypatch, tmp_path):
+    harness = Harness(monkeypatch, tmp_path)
+    result = harness.run(
+        tmp_path,
+        config_text=(
+            "project:\n  id: 00000000-0000-0000-0000-000000000000\n"
+            "impact_mapping: false\n"
+            f"skills:\n  - file: {tmp_path / 'skill.md'}\n"
+        ),
+    )
+    assert result.exit_code == 0, result.output
+    assert harness.captured["inspect"]["impact_mapping"] is False
+
+
+def test_inspect_impact_mapping_true_plumbed(monkeypatch, tmp_path):
+    harness = Harness(monkeypatch, tmp_path)
+    result = harness.run(
+        tmp_path,
+        config_text=(
+            "project:\n  id: 00000000-0000-0000-0000-000000000000\n"
+            "impact_mapping: true\n"
+            f"skills:\n  - file: {tmp_path / 'skill.md'}\n"
+        ),
+    )
+    assert result.exit_code == 0, result.output
+    assert harness.captured["inspect"]["impact_mapping"] is True
+
+
+def test_inspect_impact_mapping_requires_a_real_boolean(monkeypatch, tmp_path):
+    """A quoted value is ignored and the default (on) stays in force."""
+    harness = Harness(monkeypatch, tmp_path)
+    result = harness.run(
+        tmp_path,
+        config_text=(
+            "project:\n  id: 00000000-0000-0000-0000-000000000000\n"
+            'impact_mapping: "false"\n'
+            f"skills:\n  - file: {tmp_path / 'skill.md'}\n"
+        ),
+    )
+    assert result.exit_code == 0, result.output
+    assert harness.captured["inspect"]["impact_mapping"] is True
+
+
 def test_inspect_timeout_passed_to_both_agents(monkeypatch, tmp_path):
     harness = Harness(monkeypatch, tmp_path)
     result = harness.run(tmp_path, "--timeout", "60")

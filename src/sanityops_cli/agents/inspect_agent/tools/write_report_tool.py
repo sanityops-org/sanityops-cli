@@ -33,7 +33,7 @@ SECTION_ORDER = (
     "self_verification",
 )
 
-#: Stages that emit structured findings (A/B/D/E). C, F (retired in skill v5),
+#: Stages that emit structured findings (A/B/D/E). C, F (impact outlook prose),
 #: G, and the report scaffolding do not require a ``findings`` array.
 _FINDING_SECTIONS = frozenset(MODULE_STAGE.values())
 
