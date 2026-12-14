@@ -13,6 +13,7 @@ from sanityops_cli.inspect_pipeline.token_estimator import (
 
 SKILLS = Path(__file__).resolve().parents[3] / "src" / "sanityops_cli" / "skills"
 INSPECT = SKILLS / "sanityops-inspect-only"
+RELEVANCE = SKILLS / "sanityops-relevance-only"
 _ALWAYS = (
     "SKILL.md",
     "packages/permission.package.md",
@@ -82,3 +83,21 @@ def _measured_load(types: set[str]) -> int:
 def test_reserve_covers_measured_reference_loads(types):
     """When the vendored files change, update ``estimate_skill_reserve`` too."""
     assert estimate_skill_reserve(types) >= _measured_load(types)
+
+
+@pytest.mark.parametrize(
+    "types",
+    [set(), {"prompt"}, {"tool"}, {"skill"}, {"prompt", "tool"}, {"prompt", "skill", "tool"}],
+)
+def test_reserve_covers_measured_impact_mapping_load(types):
+    """Stage F needs room for the relevance SKILL.md and mapping table."""
+    relevance_load = sum(
+        estimate_tokens((RELEVANCE / p).read_text(encoding="utf-8"))
+        for p in ("SKILL.md", "references/relevance-map.md")
+    )
+    assert estimate_skill_reserve(
+        types, include_impact_mapping=True
+    ) >= _measured_load(types) + relevance_load
+    assert estimate_skill_reserve(
+        types, include_impact_mapping=True
+    ) > estimate_skill_reserve(types)

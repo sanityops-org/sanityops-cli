@@ -130,6 +130,17 @@ class TestSectionScan:
         parsed = parse_summary("", {"A": ["\n".join(lines)]})
         assert len(parsed.findings) == 20
 
+    def test_scan_skips_stage_f_impact_outlook(self):
+        """Stage F re-presents graded findings; counting it would double them."""
+        parts = {
+            "A": ["- **P0** QD-P-1.1 first defect"],
+            # A scan-matching line in F: without the skip it would be counted.
+            "F": ["- **P0** QD-P-1.1 first defect"],
+        }
+        assert parse_summary("", {"A": parts["A"]}).findings
+        parsed = parse_summary("", parts)
+        assert len(parsed.findings) == 1
+
 
 def test_counts_ignore_stage_f_mappings():
     findings = [

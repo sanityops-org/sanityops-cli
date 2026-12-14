@@ -19,12 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instance (`rule_id` + object + fact), a finding naming several objects is
   split into one finding per artifact, and the CLI enforces the skill's run
   limits (50 artifacts, 100 KB per artifact) before either stage starts
-- Stage F (impact outlook) is now reported as Not Executed because impact
-  mapping moved to the optional `sanityops-relevance-only` component, which the
-  non-interactive CLI pipeline does not run (it is not vendored)
+- Stage F (impact outlook) now runs by default, driven by the `impact_mapping`
+  config value. Upstream moved impact mapping to the optional
+  `sanityops-relevance-only` component, which runs only on user confirmation;
+  the CLI treats `impact_mapping` in `inspect_config.yaml` as that
+  confirmation and defaults it to `true`, so Stage F runs without an
+  interactive prompt. Set `impact_mapping: false` to keep Stage F Not
+  Executed
 
 ### Added
 
+- Vendored the optional `sanityops-relevance-only` (v1.0.2) impact-mapping
+  component and added the `impact_mapping` config option (`true` by default,
+  set `false` to disable) that confirms its Stage F execution in the CLI
 - Skill-based two-agent inspect pipeline: an ExtractAgent (vendored
   `sanityops-extract-only` skill) segments configured documents into inspectable
   artifacts with per-artifact completeness, tier (L), and verbatim evidence,

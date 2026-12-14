@@ -117,6 +117,9 @@ def make_agent(provider, skills_dir, **overrides) -> InspectAgent:
             }
         ],
         report_language="en",
+        # Tests that do not target Stage F keep it off explicitly; the agent
+        # default is on (config `impact_mapping` defaults to true).
+        impact_mapping=False,
     )
     defaults.update(overrides)
     return InspectAgent(provider, skills_dir=skills_dir, **defaults)
@@ -166,16 +169,65 @@ class TestHappyPath:
         assert "`.m.md`" in text
         assert "relevance-map" not in text
         assert "_meta.md" not in text
-        # Both retired stages are named explicitly, and the removed module is gone.
+        # Stage C is retired; Stage F is explicitly gated off by default.
         assert "Stage C → retired in skill v5 (Gate-0 no longer exists)" in text
         assert "sanityops-relevance-only" in text
-        assert "Stage F → not run" in text
+        assert "Stage F → not run: impact mapping is the optional" in text
         assert "AS-FM" not in text
         assert "One finding names exactly one artifact" in text
         assert "at most 50 artifacts" in text
         assert "ungraded totals" in text
         assert "re-scope" in text
         assert "Call order rule" in text
+
+    def test_agent_defaults_impact_mapping_on(self, skills_dir):
+        """The InspectAgent default matches the config default (Stage F on)."""
+        provider = ScriptedProvider(full_script())
+        agent = InspectAgent(
+            provider,
+            skills_dir=skills_dir,
+            injection_payload="# payload",
+            header_data={"model": "fake-model"},
+            attribution="pending",
+        )
+        assert agent.impact_mapping is True
+
+    def test_appendix_arms_stage_f_when_impact_mapping_confirmed(
+        self, skills_dir, monkeypatch
+    ):
+        import sanityops_cli.agents.inspect_agent.agent as agent_module
+        from sanityops_cli.agents.inspect_agent.prompts import build_task_message
+
+        captured: dict = {}
+        real_attach = agent_module.attach_skill_tools
+
+        def spy_attach(registry, skills_dir, *, impact_mapping=False):
+            captured["impact_mapping"] = impact_mapping
+            return real_attach(registry, skills_dir, impact_mapping=impact_mapping)
+
+        monkeypatch.setattr(agent_module, "attach_skill_tools", spy_attach)
+
+        provider = ScriptedProvider(full_script())
+        agent = make_agent(provider, skills_dir, impact_mapping=True)
+        outcome = asyncio.run(agent.inspect())
+
+        # The flag reaches the skill tool, so the loaded inspect skill arms
+        # Stage F instead of contradicting the appendix.
+        assert captured["impact_mapping"] is True
+        system = provider.seen_messages[0][0]
+        text = "".join(getattr(b, "text", "") for b in system.content)
+        assert "Stage F → run it" in text
+        assert "impact_mapping: true" in text
+        assert "do not ask the user again" in text
+        assert "deliver the impact outlook through `write_report` section `F`" in text
+        assert "`impact_mapping` is not enabled" not in text
+        # Stage F is a prose section: its part is delivered and adds no findings.
+        assert "F" in outcome.section_parts
+        assert outcome.missing_stages == []
+
+        task = build_task_message("payload", impact_mapping=True)
+        assert "The user confirmed impact mapping for this run" in task
+        assert "impact_mapping: true" in task
 
     def test_appendix_renders_production_qc_candidate_shape(self, skills_dir):
         # inspect.py builds candidates as {"id", "severity", "location",

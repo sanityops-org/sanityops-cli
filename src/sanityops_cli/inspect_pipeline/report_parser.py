@@ -14,8 +14,9 @@ STAGE_SECTIONS = tuple("ABCDEFG")
 SEVERITY_RANK = {"P0": 0, "P1": 1, "P2": 2}
 
 #: module → stage mapping (used to guess the stage when recomputing).
-#: Stage F (impact mapping / AS-*) has no rule asset in skill v5, so it no
-#: longer maps any module.
+#: Stage F (impact outlook) emits no structured findings: it re-presents the
+#: graded findings from the optional relevance component, so no module maps to
+#: it and the section fallback skips it.
 MODULE_STAGE = {
     "QD-P": "A",
     "QD-S": "A",
@@ -259,6 +260,10 @@ def _findings_from_sections(
     """Best-effort severity/module scan over the section markdown."""
     findings: list[dict] = []
     for section in sorted(section_parts):
+        # Stage F (impact outlook) re-presents findings already counted in
+        # A/B/D/E; scanning it would count every mapped defect twice.
+        if section == "F":
+            continue
         for part in section_parts[section]:
             for line in part.splitlines():
                 match = _SECTION_FINDING_RE.search(line)

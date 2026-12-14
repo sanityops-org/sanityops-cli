@@ -159,6 +159,58 @@ def test_sync_skills_with_extract_skill(tmp_path: Path) -> None:
             assert (dummy_dest / "sanityops-extract-only" / "SKILL.md").is_file()
 
 
+def test_sync_skills_with_relevance_skill(tmp_path: Path) -> None:
+    """sanityops-relevance-only is vendored with its mapping table."""
+    dummy_source = tmp_path / "upstream"
+    skill_dir = (
+        dummy_source
+        / "plugins"
+        / "sanityops-inspector"
+        / "skills"
+        / "sanityops-inspect-only"
+    )
+    ref_dir = skill_dir / "references"
+    ref_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text("---\nversion: 5.2.0\n---\n")
+    (ref_dir / "code-contract-checklist.v2.md").write_text("# Checklist")
+
+    relevance_dir = (
+        dummy_source
+        / "plugins"
+        / "sanityops-inspector"
+        / "skills"
+        / "sanityops-relevance-only"
+    )
+    (relevance_dir / "references").mkdir(parents=True)
+    (relevance_dir / "SKILL.md").write_text("---\nversion: 1.0.2\n---\n# Relevance")
+    (relevance_dir / "references" / "relevance-map.md").write_text("# Map")
+
+    dummy_dest = tmp_path / "dest_skills"
+    dummy_dest.mkdir()
+    version_file = dummy_dest / "VERSION.json"
+
+    with patch("scripts.sync_skills._git") as mock_git:
+        mock_git.side_effect = (
+            lambda args, cwd: "dummy_sha_789" if "rev-parse" in args else "http://dummy/url"
+        )
+        with (
+            patch("scripts.sync_skills.DEST_DIR", dummy_dest),
+            patch("scripts.sync_skills.VERSION_FILE", version_file),
+        ):
+            assert sync(dummy_source, force=True) is True
+            manifest = json.loads(version_file.read_text(encoding="utf-8"))
+            relevance_item = manifest["items"]["sanityops-relevance-only"]
+            assert relevance_item["type"] == "synced"
+            assert relevance_item["version"] == "1.0.2"
+            assert (
+                dummy_dest
+                / "sanityops-relevance-only"
+                / "references"
+                / "relevance-map.md"
+            ).is_file()
+            assert check() == 0
+
+
 def test_sync_skills_component_layout(tmp_path: Path) -> None:
     """v5.2 components/ layout: COMPONENT.md is vendored as SKILL.md."""
     dummy_source = tmp_path / "upstream"

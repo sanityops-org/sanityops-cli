@@ -2,16 +2,17 @@
 """Sync vendor skills from the sanityops-inspector repository into the CLI package.
 
 Copies the ``sanityops-inspect-only`` component (v5: ``COMPONENT.md`` +
-``checklists/`` + ``packages/``) and the ``sanityops-extract-only`` component
-into ``src/sanityops_cli/skills/`` and records the source provenance (remote
-URL, commit SHA, content hashes) in ``VERSION.json``.
+``checklists/`` + ``packages/``), the ``sanityops-extract-only`` component and
+the optional ``sanityops-relevance-only`` impact-mapping component into
+``src/sanityops_cli/skills/`` and records the source provenance (remote URL,
+commit SHA, content hashes) in ``VERSION.json``.
 
 The vendored directory names match the upstream component names, which are
 also the names the CLI agents, the prompt contracts, and the skill runtime use.
 The component entry file is vendored as ``SKILL.md`` because the CLI's
 ``SkillManager`` discovers skills by a ``SKILL.md`` inside each directory.
 
-Both components are vendored from upstream; ``--check`` verifies that the
+All three components are vendored from upstream; ``--check`` verifies that the
 vendored content has not drifted from the recorded state.
 
 Layout history: v5.2 (2026-12) made ``sanityops-inspector`` the only
@@ -69,6 +70,7 @@ VENDORED_ENTRY_NAME = "SKILL.md"
 # directory name, so these must match the names in the agent prompts.
 VENDORED_SKILL_DIR = "sanityops-inspect-only"
 VENDORED_EXTRACT_DIR = "sanityops-extract-only"
+VENDORED_RELEVANCE_DIR = "sanityops-relevance-only"
 
 #: Canonical upstream URL. The repository was renamed; a clone whose origin
 #: still points at the retired name records the canonical URL instead.
@@ -125,6 +127,17 @@ def _recorded_hashes_match(manifest: dict) -> bool:
             not recorded_extract_sha
             or not extract_dir.is_dir()
             or recorded_extract_sha != _dir_hash(extract_dir)
+        ):
+            return False
+
+    relevance_item = items.get(VENDORED_RELEVANCE_DIR, {})
+    if relevance_item.get("type") == "synced":
+        recorded_relevance_sha = relevance_item.get("sha256")
+        relevance_dir = DEST_DIR / VENDORED_RELEVANCE_DIR
+        if (
+            not recorded_relevance_sha
+            or not relevance_dir.is_dir()
+            or recorded_relevance_sha != _dir_hash(relevance_dir)
         ):
             return False
     return True
@@ -253,6 +266,19 @@ def sync(source: Path, force: bool = False) -> bool:
         _vendor_tree(extract_src, extract_entry, extract_dest)
         extract_version = _frontmatter_version(extract_dest / VENDORED_ENTRY_NAME) or "unknown"
 
+    # Vendor the optional relevance component (clean replace if present).
+    relevance_dest = DEST_DIR / VENDORED_RELEVANCE_DIR
+    relevance_version = "unknown"
+    has_relevance = False
+    resolved_relevance = _resolve_source_skill(source, VENDORED_RELEVANCE_DIR)
+    if resolved_relevance is not None:
+        relevance_src, relevance_entry = resolved_relevance
+        has_relevance = True
+        _vendor_tree(relevance_src, relevance_entry, relevance_dest)
+        relevance_version = (
+            _frontmatter_version(relevance_dest / VENDORED_ENTRY_NAME) or "unknown"
+        )
+
     version = _frontmatter_version(skill_dest / VENDORED_ENTRY_NAME) or "unknown"
     raw_url = _git(["remote", "get-url", "origin"], source)
     clean_url = _canonical_source_url(_clean_url(raw_url))
@@ -272,6 +298,15 @@ def sync(source: Path, force: bool = False) -> bool:
     else:
         manifest_items[VENDORED_EXTRACT_DIR] = {"type": "local"}
 
+    if has_relevance:
+        manifest_items[VENDORED_RELEVANCE_DIR] = {
+            "type": "synced",
+            "version": relevance_version,
+            "sha256": _dir_hash(relevance_dest),
+        }
+    else:
+        manifest_items[VENDORED_RELEVANCE_DIR] = {"type": "local"}
+
     manifest = {
         "source": {
             "url": clean_url,
@@ -285,6 +320,8 @@ def sync(source: Path, force: bool = False) -> bool:
     print(f"  skill:     {skill_dest} (version {version})")
     if has_extract:
         print(f"  extract:   {extract_dest} (version {extract_version})")
+    if has_relevance:
+        print(f"  relevance: {relevance_dest} (version {relevance_version})")
     print(f"  assets:    {', '.join(asset_dirs)}")
     return True
 
@@ -315,6 +352,15 @@ def check(source: Path | None = None) -> int:
                 problems.append(f"{VENDORED_EXTRACT_DIR} content drift")
         else:
             problems.append(f"{VENDORED_EXTRACT_DIR} missing")
+
+    recorded_relevance = items.get(VENDORED_RELEVANCE_DIR, {})
+    if recorded_relevance.get("type") == "synced":
+        relevance_path = DEST_DIR / VENDORED_RELEVANCE_DIR
+        if relevance_path.is_dir():
+            if recorded_relevance.get("sha256") != _dir_hash(relevance_path):
+                problems.append(f"{VENDORED_RELEVANCE_DIR} content drift")
+        else:
+            problems.append(f"{VENDORED_RELEVANCE_DIR} missing")
 
     if source is not None:
         if not source.is_dir():

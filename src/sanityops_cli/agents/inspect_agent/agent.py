@@ -92,6 +92,7 @@ class InspectAgent:
         console=None,
         log_manager=None,
         report_language: str = "en",
+        impact_mapping: bool = True,
     ) -> None:
         self.provider = provider
         self.skills_dir = Path(skills_dir)
@@ -106,6 +107,7 @@ class InspectAgent:
         self.console = console
         self.log_manager = log_manager
         self.report_language = report_language
+        self.impact_mapping = impact_mapping
         if token_budget < MIN_TOKEN_BUDGET:
             token_budget = MIN_TOKEN_BUDGET  # design §6.6: floor, clamped
         self.token_budget = token_budget
@@ -120,7 +122,7 @@ class InspectAgent:
             ScopedReadFileTool(allowed_roots=[self.skills_dir.resolve()])
         )
         registry.register(self.report_tool)
-        attach_skill_tools(registry, self.skills_dir)
+        attach_skill_tools(registry, self.skills_dir, impact_mapping=self.impact_mapping)
 
         system_prompt = build_system_appendix(
             header_data=self.header_data,
@@ -128,6 +130,7 @@ class InspectAgent:
             attribution_note=self.attribution_note,
             qc_candidates=self.qc_candidates,
             report_language=self.report_language,
+            impact_mapping=self.impact_mapping,
         )
         config = AgentConfig(
             max_loops=self.max_loops,
@@ -167,7 +170,11 @@ class InspectAgent:
             )
 
         try:
-            result = await agent.run(build_task_message(self.injection_payload))
+            result = await agent.run(
+                build_task_message(
+                    self.injection_payload, impact_mapping=self.impact_mapping
+                )
+            )
         finally:
             progress_hook.stop_waiting()
 

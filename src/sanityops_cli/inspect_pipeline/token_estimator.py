@@ -42,17 +42,20 @@ def derive_injection_budget(
     )
 
 
-def estimate_skill_reserve(artifact_types: set[str]) -> int:
+def estimate_skill_reserve(
+    artifact_types: set[str], *, include_impact_mapping: bool = False
+) -> int:
     """Expected lazy-load reserve for the v5 skill assets (approximate, CJK-aware).
 
     Always loaded for any artifact set: the inspect SKILL.md plus the
     permission, explicit and code-contract domains (discovery guide + ``.s`` and
     ``.m`` checklists each). The per-type domains and the cross domain follow
-    the set composition. Values are measured on the vendored v5 skill plus a
-    safety margin; ``test_reserve_covers_measured_reference_loads`` keeps them
-    above the measured file sizes. Update the constants whenever the vendored
-    assets change: the guard only proves coverage of the files present at test
-    time.
+    the set composition. ``include_impact_mapping`` reserves the optional
+    relevance component (its SKILL.md plus ``references/relevance-map.md``) for
+    Stage F. Values are measured on the vendored v5 skill plus a safety margin;
+    ``test_reserve_covers_measured_reference_loads`` keeps them above the
+    measured file sizes. Update the constants whenever the vendored assets
+    change: the guard only proves coverage of the files present at test time.
     """
     # An empty artifact set still loads the always-required domains below.
     reserve = 6_000  # inspect SKILL.md
@@ -67,6 +70,8 @@ def estimate_skill_reserve(artifact_types: set[str]) -> int:
         reserve += 4_000  # skill domain
     if len(artifact_types & {"prompt", "skill", "tool"}) >= 2:
         reserve += 3_500  # cross domain
+    if include_impact_mapping:
+        reserve += 18_000  # relevance SKILL.md + references/relevance-map.md
     return reserve
 
 

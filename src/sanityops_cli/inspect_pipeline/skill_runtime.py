@@ -35,7 +35,11 @@ from sanityops_agent.tools.registry import ToolRegistry
 
 logger = logging.getLogger(__name__)
 
-EXPECTED_SKILLS = ("sanityops-inspect-only", "sanityops-extract-only")
+EXPECTED_SKILLS = (
+    "sanityops-inspect-only",
+    "sanityops-extract-only",
+    "sanityops-relevance-only",
+)
 #: Rule-asset directories the inspect skill may carry (v5: checklists/packages;
 #: pre-v5: references). At least one must exist.
 ASSET_DIRS = ("checklists", "packages", "references")
@@ -196,6 +200,8 @@ def validate_vendor(skills_dir: Path) -> list[str]:
         warnings.append(
             "inspect skill has no rule assets (looked for: " + ", ".join(ASSET_DIRS) + ")"
         )
+    if not (skills_dir / "sanityops-relevance-only" / "references" / "relevance-map.md").is_file():
+        warnings.append("relevance skill has no references/relevance-map.md")
     return warnings
 
 
@@ -223,6 +229,10 @@ class CliSkillTool(SkillTool):
         "(use the read tool with absolute paths to read reference files)"
     )
 
+    def __init__(self, context=None, *, impact_mapping: bool = True):  # noqa: ANN001
+        super().__init__(context)
+        self.impact_mapping = impact_mapping
+
     async def _load(self, manager, kwargs: dict):  # noqa: ANN001 - matches parent
         name = kwargs.get("name")
         if not name:
@@ -231,6 +241,18 @@ class CliSkillTool(SkillTool):
                 success=False,
                 error="name is required for load operation",
             )
+        if name == "sanityops-relevance-only" and not self.impact_mapping:
+            # Config is the confirmation channel: do not let the agent start
+            # Stage F when impact_mapping is false/absent.
+            return ToolResult(
+                content=(
+                    "Error: the optional sanityops-relevance-only component is "
+                    "disabled. Stage F runs only when inspect_config.yaml sets "
+                    "impact_mapping: true."
+                ),
+                success=False,
+                error="impact mapping disabled",
+            )
         text = manager.load_full_text_with_path_hint(name)
         if text is None:
             return ToolResult(
@@ -238,7 +260,11 @@ class CliSkillTool(SkillTool):
                 success=False,
                 error=f"Skill not found: {name}",
             )
-        return ToolResult(content=_rewrite_skill_for_cli(name, text))
+        return ToolResult(
+            content=_rewrite_skill_for_cli(
+                name, text, impact_mapping=self.impact_mapping
+            )
+        )
 
 
 _CLI_BANNER_SECTION = """## 0. Startup banner (CLI-managed)
@@ -278,20 +304,35 @@ finding:
 Validation reads only the loaded checklists and the report itself; it does not
 re-read the artifact or re-run the phases.
 
-## 3. Retired stages in the CLI pipeline
+## 3. Retired stages and the optional impact stage
 
-The CLI report keeps its historical stage letters for continuity. Two stages
-have no rule asset in the components this pipeline loads:
+The CLI report keeps its historical stage letters for continuity.
 
 - **Stage C (permission admission):** v5 removed the Gate-0 admission check;
   the permission checklists carry no `G0-*` items.
-- **Stage F (impact outlook):** impact mapping is now the optional
-  `sanityops-relevance-only` component (v5.2), offered after the report and run
-  only on user confirmation. This pipeline does not run it, so Stage F stays
-  Not Executed.
+{stage_f_directive}
 
-Write one part for each saying it is Not Executed and why. Do not invent
+Write one part for each stage whose state needs explaining. Do not invent
 Gate-0 items or impact mappings from memory."""
+
+_CLI_STAGE_F_DISABLED = """- **Stage F (impact outlook):** impact mapping is the optional
+  `sanityops-relevance-only` component (v5.2), offered after the report and run
+  only on user confirmation. This pipeline does not run it because
+  `impact_mapping` is not enabled, so Stage F stays Not Executed."""
+
+_CLI_STAGE_F_ENABLED = """- **Stage F (impact outlook):** run it. `impact_mapping: true` in
+  `inspect_config.yaml` is the user's confirmation, so do not ask the user
+  again. After stages A–E and before the summary sections, call
+  `skill(operation="load", name="sanityops-relevance-only")`, follow it to map
+  the graded findings you already emitted, and deliver the impact outlook
+  through `write_report` section `F`. Stage F adds no structured findings to
+  the `findings` array."""
+
+
+def _cli_report_section(*, impact_mapping: bool) -> str:
+    """Render §2.5/§3 of the inspect skill for the current config state."""
+    directive = _CLI_STAGE_F_ENABLED if impact_mapping else _CLI_STAGE_F_DISABLED
+    return _CLI_REPORT_SECTION.replace("{stage_f_directive}", directive)
 
 
 _CLI_OVERRIDE_NOTE = """
@@ -308,13 +349,20 @@ stage vocabulary replaces this skill's own report template.
 """
 
 
-def _rewrite_skill_for_cli(name: str, text: str) -> str:
+def _rewrite_skill_for_cli(
+    name: str, text: str, *, impact_mapping: bool = True
+) -> str:
     """Adapt skill load text for the CLI runtime without mutating vendored files."""
     rewritten = _rewrite_hint_for_cli(text)
     if name == "sanityops-inspect-only":
-        rewritten = _rewrite_inspect_skill_for_cli(rewritten) + _CLI_OVERRIDE_NOTE
+        rewritten = (
+            _rewrite_inspect_skill_for_cli(rewritten, impact_mapping=impact_mapping)
+            + _CLI_OVERRIDE_NOTE
+        )
     elif name == "sanityops-extract-only":
         rewritten = _rewrite_extract_skill_for_cli(rewritten)
+    elif name == "sanityops-relevance-only":
+        rewritten = _rewrite_relevance_skill_for_cli(rewritten)
     return rewritten
 
 
@@ -349,7 +397,7 @@ def _sub_expected(text: str, pattern: str, repl: str, label: str) -> str:
     return rewritten
 
 
-def _rewrite_inspect_skill_for_cli(text: str) -> str:
+def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) -> str:
     """Adapt the upstream inspect component to the CLI inspection pipeline.
 
     The vendored document is written as an internal component of the upstream
@@ -403,11 +451,12 @@ def _rewrite_inspect_skill_for_cli(text: str) -> str:
         "startup banner",
     )
     # §2.5 and §3 (report template + delivery rules) are superseded by the CLI
-    # contract; §4 (do not fall back to the heavy flow) still applies.
+    # contract; §4 (do not fall back to the heavy flow) still applies. Stage F
+    # stays conditional on the config confirmation.
     text = _sub_expected(
         text,
         r"### 2\.5 Write the report once[\s\S]*?(?=\n## 4\. Do not fall back to the heavy flow)",
-        _CLI_REPORT_SECTION,
+        _cli_report_section(impact_mapping=impact_mapping),
         "report template",
     )
     return text
@@ -427,6 +476,200 @@ def _rewrite_extract_skill_for_cli(text: str) -> str:
     )
 
 
+_CLI_RELEVANCE_LOAD = """### 2.1 Load
+
+Read `references/relevance-map.md` once and keep it hot. The graded findings
+are already in this run's context: use the `findings` already delivered through
+`write_report` in stages A/B/D/E, together with the `Problem`, `Location` and
+`Original text` lines of their Markdown parts. The inspection report's graded
+findings are the only input; do not read the inspected artifacts or the IR
+again, and do not create a planning file."""
+
+
+_CLI_RELEVANCE_PARSE = """### 2.2 Parse
+
+Use only the graded findings already emitted in stages A/B/D/E. A finding with
+`severity` P0/P1/P2 is one mapping unit (one card for a Strong finding, one
+table row otherwise). For each unit use `id` as `rule_id`, `severity`,
+`description` as the short name, the artifact from `artifact`, and the
+`Problem` / `Location` / `Original text` lines from the report part.
+
+Do not map pending, ungraded, gate / baseline / change-check / Explicit
+findings, or anything not emitted with a P0/P1/P2 grade."""
+
+
+_CLI_RELEVANCE_DELIVERY = """### 2.5 Deliver section F through `write_report`
+
+This component runs inside the `sanityops-cli` inspection agent, in the same
+context as the report. Deliver the impact outlook as stage `F` content through
+`write_report`; do not write `impact-report.md` or any other file. One part
+≤ ~6000 chars; use several `F` parts for a long outlook. Always pass
+`findings: []` — the impact outlook adds no structured findings.
+
+Keep the Stage F content in this shape (omit empty sections). The Impact Card
+and the other-findings table use exactly the fragment shapes defined in
+`references/relevance-map.md` §8 and §8.1 — do not invent an alternative card
+or table layout:
+
+```markdown
+## Impact outlook
+
+- Mapped findings: <n> — Strong <s>, Medium <m>, Conditional <c>
+- Mapping scope: <domains actually mapped>
+- Not run: Risk Implicit and runtime Quality; external compensating controls
+  were not examined.
+
+| Domain | Strong (cards) | Medium | Conditional | Mapped |
+|---|---:|---:|---:|---:|
+| <one row per defect prefix actually mapped> | <c> | <c> | <c> | <c> |
+| Total | <s> | <m> | <c> | <n> |
+
+<for each Strong finding: the `references/relevance-map.md` §8 Impact Card
+fragment, verbatim in shape — heading, Static Discovery, Potential Security
+Associations, Recommended Validation, Potential Quality Associations,
+Remediation and Regression>
+
+<for Medium / Conditional findings: the §8.1 terminology table when codes are
+in use, then the §8.1 other-findings table, one row per finding>
+
+### Unmapped findings
+- <rule_id>: <reason>
+```
+
+Only Strong findings get impact cards; Medium and Conditional stay as table
+rows. Use candidate wording ("candidate / may / needs verification") and keep
+the P0/P1/P2 unchanged.
+
+## 4. Exit validation (final filter)
+
+Before delivering Stage F, verify against the loaded mapping table and the
+findings already emitted; do not re-read the source artifacts or re-run
+inspection:
+
+1. every card or row's `rule_id` exists in an emitted graded finding with the
+   same severity, and hits `references/relevance-map.md` §4 (or is a documented
+   group-level `QD-PM` hit); unmapped IDs go only to "Unmapped findings";
+2. every association line carries candidate wording and no forbidden causal
+   wording ("will cause / guarantees / proves / has been attacked / is caused
+   by");
+3. no card or row mixes Strength with severity; the P0/P1/P2 is unchanged;
+4. no EX code (`NL-*` / `NR-*`) and no defect-chain ID (`SC-*` / `QC-TA-*` /
+   `QC-RA-*`) appears in any card or row;
+5. Risk Implicit and runtime Quality are declared not run once in the Stage F
+   preamble; no card or row repeats it or asserts compensating controls are
+   missing;
+6. the summary counts match the actual cards, rows and mapped findings;
+7. Stage F content is delivered only through `write_report` parts — no
+   `impact-report.md`, findings files or timing logs."""
+
+
+def _rewrite_relevance_skill_for_cli(text: str) -> str:
+    """Adapt the upstream relevance component to the CLI Stage F contract.
+
+    The vendored document is an internal component of the upstream wrapper and
+    consumes a standalone ``report.md``. Inside the CLI it runs in the same
+    context as the inspection agent after stages A–E, and delivers its content
+    through ``write_report`` section ``F`` instead of writing a file.
+    """
+    text = _replace_expected(
+        text,
+        "Internal impact-mapping component of sanityops-inspector. Consume the "
+        "wrapper's report.md and output candidate Impact Cards per defect. Not a "
+        "standalone skill; run only after explicit user confirmation.",
+        "Impact-mapping rules for sanityops-cli Stage F: map the graded findings "
+        "already delivered in this inspection run to candidate Impact Cards. The "
+        "CLI runs this component only when `impact_mapping: true` confirms it.",
+        "relevance description",
+    )
+    text = _replace_expected(
+        text,
+        "Input: the `report.md` produced by `sanityops-inspect-only` (v5 report "
+        "contract). A single run handles one report.",
+        "Input: the graded findings already delivered through `write_report` in "
+        "this CLI inspection run (stages A/B/D/E). A single run handles one "
+        "inspection report.",
+        "relevance input line",
+    )
+    text = _replace_expected(
+        text,
+        "writes no intermediate candidate files, and by default delivers only "
+        "`impact-report.md`.**",
+        "writes no intermediate candidate files, and delivers only Stage F of "
+        "the CLI report through `write_report`.**",
+        "relevance operating boundary",
+    )
+    text = _replace_expected(
+        text,
+        "1. Load: read report.md and references/relevance-map.md once each, then reuse.\n"
+        '2. Parse: extract the graded findings from "## Findings".\n'
+        "3. Look up: map each rule_id via §4; attach FM (§5) and RAG (§6) candidate groups.\n"
+        "4. Fill cards: one Impact Card per finding, candidate wording only.\n"
+        "5. Write impact-report.md once.",
+        "1. Load: read `references/relevance-map.md` once, then reuse; the graded\n"
+        "   findings are already in context.\n"
+        "2. Parse: collect the graded findings already delivered through `write_report`.\n"
+        "3. Look up: map each rule_id via §4; attach FM (§5) and RAG (§6) candidate groups.\n"
+        "4. Fill cards: one Impact Card per finding, candidate wording only.\n"
+        "5. Deliver Stage F through `write_report` (see 2.5).",
+        "relevance protocol",
+    )
+    # The banner section runs from its heading to the next section.
+    text = _sub_expected(
+        text,
+        r"## 0\. Startup banner[\s\S]*?(?=\n## 1\. Mapping assets)",
+        _CLI_BANNER_SECTION,
+        "relevance startup banner",
+    )
+    # §2.1 and §2.2 describe a standalone report file or IR input; the CLI has
+    # neither — the report parts are already in context.
+    text = _sub_expected(
+        text,
+        r"### 2\.1 Load[\s\S]*?(?=\n### 2\.2 Parse)",
+        _CLI_RELEVANCE_LOAD,
+        "relevance load section",
+    )
+    text = _sub_expected(
+        text,
+        r"### 2\.2 Parse[\s\S]*?(?=\n### 2\.3 Look up)",
+        _CLI_RELEVANCE_PARSE,
+        "relevance parse section",
+    )
+    # §2.4 refers to the standalone report body and its Notice section; retarget
+    # the wording to Stage F of the CLI report.
+    text = _replace_expected(
+        text,
+        "The report body uses a mixed format (§3): **Strong** findings are "
+        "expanded into one Impact Card each, and **Medium / Conditional** "
+        "findings are kept as one table row each in \"Other findings\".",
+        "Stage F uses a mixed format: **Strong** findings are expanded into one "
+        "Impact Card each, and **Medium / Conditional** findings are kept as one "
+        "table row each under \"Other findings\".",
+        "relevance mixed format",
+    )
+    text = _replace_expected(
+        text,
+        "**Not run.** The statements that Risk Implicit and runtime Quality were "
+        "not run, and that external compensating controls were not examined, are "
+        "declared once in `## Notice & limitations`; a card or table row must not "
+        "repeat them and must not assume external compensating controls are "
+        "missing.",
+        "**Not run.** Risk Implicit and runtime Quality were not run, and external "
+        "compensating controls were not examined. State this once in the Stage F "
+        "preamble; a card or table row must not repeat it and must not assume "
+        "external compensating controls are missing.",
+        "relevance not-run rule",
+    )
+    # §2.5, §3 (standalone template) and §4 (standalone structure validation)
+    # are replaced by the CLI delivery contract; §5 still applies.
+    text = _sub_expected(
+        text,
+        r"### 2\.5 Write the report once[\s\S]*?(?=\n## 5\. Do not fall back to a heavy flow)",
+        _CLI_RELEVANCE_DELIVERY,
+        "relevance report template",
+    )
+    return text
+
+
 def _rewrite_hint_for_cli(text: str) -> str:
     out: list[str] = []
     for line in text.splitlines(keepends=True):
@@ -438,7 +681,8 @@ def _rewrite_hint_for_cli(text: str) -> str:
             skill_dir = rest.split("/references/", 1)[0]
             out.append(
                 f"- Read files: use the read tool on an absolute path under `{skill_dir}`"
-                " (e.g. `SKILL.md`, `packages/*.package.md`, `checklists/*.md`)\n"
+                " (e.g. `SKILL.md`, `packages/*.package.md`, `checklists/*.md`,"
+                " `references/*.md`)\n"
             )
         elif line.startswith("- Search content: `rg "):
             out.append(
@@ -457,7 +701,9 @@ def _rewrite_hint_for_cli(text: str) -> str:
     return "".join(out)
 
 
-def attach_skill_tools(registry: ToolRegistry, skills_dir: Path) -> SkillManager:
+def attach_skill_tools(
+    registry: ToolRegistry, skills_dir: Path, *, impact_mapping: bool = True
+) -> SkillManager:
     """Scan ``skills_dir`` and wire SkillManager + SkillTool into ``registry``."""
     manager = SkillManager(skills_dir=str(skills_dir))
     found = {s["name"] for s in manager.describe_available()}
@@ -465,5 +711,5 @@ def attach_skill_tools(registry: ToolRegistry, skills_dir: Path) -> SkillManager
     if missing:
         logger.warning("skills not found after materialization: %s", missing)
     registry.context.set("skill_manager", manager)
-    registry.register(CliSkillTool())
+    registry.register(CliSkillTool(impact_mapping=impact_mapping))
     return manager

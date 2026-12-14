@@ -27,7 +27,7 @@ STAGE_A_MODULES = ("QD-P", "QD-S", "QD-T", "QC")
 CROSS_MODULES = ("QD-PS", "QD-PT", "QD-ST", "QD-SS", "QD-TT", "QD-CYC")
 PM_MODULES = ("QD-PM",)
 EX_MODULES = ("EX",)
-# Stage F (impact mapping) is retired in skill v5; no module maps to it.
+# Stage F (impact outlook) emits no structured findings; its content is prose.
 
 _SEVERITY_STYLE = {"P0": "bold red", "P1": "yellow", "P2": "cyan"}
 

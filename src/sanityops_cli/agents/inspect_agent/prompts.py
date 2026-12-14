@@ -46,11 +46,7 @@ SanityOps Framework checks (skill v5 assets) and emit the staged report.
      `checklists/permission-checklist.s.md` and `.m.md` → check & `write_report`
    - Stage E → `packages/explicit.package.md`, then
      `checklists/explicit-checklist.s.md` and `.m.md` → check & `write_report`
-   - Stage F → not run: impact mapping is now the optional
-     `sanityops-relevance-only` component (v5.2) that runs only after the
-     report on user confirmation; this pipeline does not run it. Write a
-     "Not Executed — optional relevance component not run by the CLI" part
-     and load nothing.
+   - Stage F → {stage_f_directive}
    - Stage G → no new asset needed; run the skill's exit validation.
 3. Never load an asset for an artifact type or stage that is absent or
    Not Executed. Producing report sections without loading the skill first is
@@ -101,7 +97,7 @@ CLI already enforced the skill's run limits (at most 50 artifacts, each
   array naming both sides of the relationship.
   Use the module associated with the stage: A (QD-P/QD-S/QD-T/QC),
   B (QD-PS/QD-PT/QD-ST/QD-SS/QD-TT/QD-CYC), D (QD-PM), E (EX). Stages C and F
-  emit no findings.
+  emit no structured findings; Stage F carries the impact outlook as prose.
 - `replace_part=true` rewrites your most recent part of that section
   including its findings; pass the replacement list in the same call.
 
@@ -157,6 +153,7 @@ final file regardless of call order):
 2. Summary & closing sections (only after A–G are all written): `glossary` →
    `exec_summary` → `status_board` → `self_verification`
 3. Final message with the tail JSON block and nothing else.
+{impact_mapping_note}
 """
 
 TASK_MESSAGE_TEMPLATE = """Inspect the following extracted artifacts.
@@ -172,6 +169,7 @@ def build_system_appendix(
     attribution_note: str,
     qc_candidates: list[dict],
     report_language: str,
+    impact_mapping: bool = True,
 ) -> str:
     section_list = ", ".join(
         f"`{s}`"
@@ -219,6 +217,34 @@ def build_system_appendix(
     else:
         qc_candidates_block = "(none — QC lint passed clean or was skipped)"
 
+    if impact_mapping:
+        stage_f_directive = (
+            "run it: `impact_mapping: true` in `inspect_config.yaml` is the "
+            "user's confirmation, so do not ask the user again. After stages "
+            "A–E and before the summary sections, call\n"
+            '     `skill(operation="load", name="sanityops-relevance-only")`, '
+            "follow it to map the graded findings already emitted, and deliver "
+            "the impact outlook through `write_report` section `F`. Stage F "
+            "emits no structured findings."
+        )
+        impact_mapping_note = (
+            "- Impact mapping is confirmed for this run by `impact_mapping: true` in\n"
+            "  `inspect_config.yaml`; that setting is the user's confirmation.\n"
+            "  Execute Stage F in this same context after A–E: no interactive\n"
+            "  prompt is needed and none may be emitted. If the injected skills\n"
+            "  list still describes `sanityops-relevance-only` as requiring\n"
+            "  explicit user confirmation, this setting supersedes it."
+        )
+    else:
+        stage_f_directive = (
+            "not run: impact mapping is the optional `sanityops-relevance-only` "
+            "component (v5.2), offered after the report and run only on user "
+            "confirmation. `impact_mapping` is not enabled, so this pipeline "
+            "does not run it. Write a \"Not Executed — optional relevance "
+            "component not run by the CLI\" part and load nothing."
+        )
+        impact_mapping_note = ""
+
     return SYSTEM_APPENDIX_TEMPLATE.format(
         section_list=section_list,
         header_block=header_block,
@@ -227,11 +253,22 @@ def build_system_appendix(
         attribution_directive=attribution_directive,
         qc_candidates_block=qc_candidates_block,
         report_language=report_language,
+        stage_f_directive=stage_f_directive,
+        impact_mapping_note=impact_mapping_note,
     )
 
 
-def build_task_message(injection_payload: str) -> str:
-    return TASK_MESSAGE_TEMPLATE.format(injection_payload=injection_payload)
+TASK_IMPACT_MAPPING_NOTE = """
+The user confirmed impact mapping for this run through `inspect_config.yaml`
+(`impact_mapping: true`): execute Stage F as the CLI Contract Appendix directs.
+"""
+
+
+def build_task_message(injection_payload: str, *, impact_mapping: bool = True) -> str:
+    message = TASK_MESSAGE_TEMPLATE.format(injection_payload=injection_payload)
+    if impact_mapping:
+        message += TASK_IMPACT_MAPPING_NOTE
+    return message
 
 
 def qc_candidates_payload(candidates: list[dict]) -> str:
