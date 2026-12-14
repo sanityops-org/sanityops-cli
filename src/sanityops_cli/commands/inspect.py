@@ -47,8 +47,13 @@ inspect_app = typer.Typer()
 DEFAULT_LLM_TIMEOUT = 600.0
 
 #: Design §6.6: hard artifact-manifest cap before ExtractAgent; split the
-#: inspect config into multiple runs beyond this.
+#: inspect config into multiple runs beyond this (skill v5.2 run limit: 50).
 MAX_MANIFEST_FILES = 50
+
+#: Skill v5.2 run limit: each artifact must be at most 100 KB. The vendored
+#: extract/inspect components refuse larger artifacts, so the CLI checks the
+#: configured files up front and asks the user to split or reduce them.
+MAX_ARTIFACT_BYTES = 100_000
 
 #: Design §6.6 effective token-budget floors per agent.
 EXTRACT_TOKEN_BUDGET_FLOOR = 200_000
@@ -950,6 +955,23 @@ def inspect(
             hint="Split the inspect config into multiple runs",
         )
         log_manager.end_session("failed", {"error": "manifest_too_large"})
+        raise typer.Exit(code=EXIT_FAILURE)
+
+    # Step 1d: Enforce the skill's per-artifact size limit (v5.2: 100 KB).
+    oversized = [
+        (path, Path(path).stat().st_size)
+        for path in (*prompt_files, *tool_files, *skill_files)
+        if Path(path).is_file() and Path(path).stat().st_size > MAX_ARTIFACT_BYTES
+    ]
+    if oversized:
+        listing = ", ".join(f"{Path(path).name} ({size:,} bytes)" for path, size in oversized)
+        _print_user_error(
+            "Artifact Too Large",
+            f"{len(oversized)} file(s) exceed the {MAX_ARTIFACT_BYTES:,}-byte "
+            f"per-artifact limit: {listing}",
+            hint="Split or reduce these artifacts before running inspect",
+        )
+        log_manager.end_session("failed", {"error": "artifact_too_large"})
         raise typer.Exit(code=EXIT_FAILURE)
 
     # Step 2: Display resolved artifacts

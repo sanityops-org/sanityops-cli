@@ -201,8 +201,8 @@ class TestFailureModes:
     def test_manifest_size_cap(self, project, skills_dir):
         provider = ScriptedProvider([])
         agent = ExtractAgent(provider, skills_dir=skills_dir)
-        huge = [str(project / "system.md")] * 101
-        with pytest.raises(ExtractionFailedError, match="limit 100"):
+        huge = [str(project / "system.md")] * 51
+        with pytest.raises(ExtractionFailedError, match="limit 50"):
             asyncio.run(agent.extract(prompts=huge, tools=[], skills=[]))
 
 

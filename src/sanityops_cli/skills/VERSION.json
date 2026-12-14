@@ -1,19 +1,19 @@
 {
   "source": {
     "url": "https://github.com/sanityops-org/sanityops-inspector.git",
-    "commit": "258fd3048b345acaa6a1e1e54e0ece714f8c0fdb",
-    "synced_at": "2026-12-07T13:39:41+00:00"
+    "commit": "4928f03dba09800a0781bb8959d77a26629755ff",
+    "synced_at": "2026-12-14T01:57:08+00:00"
   },
   "items": {
     "sanityops-inspect-only": {
       "type": "synced",
-      "version": "5.0.0",
-      "sha256": "b19b6bfb807e62bea2d3f9d48c7765a41ae0862e454fd9557a6b7397ebe8d44e"
+      "version": "5.2.0",
+      "sha256": "003e8cb3e1118e7925ecb138a578373fa6d098c5f4e56e356e38df06fe3c327f"
     },
     "sanityops-extract-only": {
       "type": "synced",
-      "version": "5.0.0",
-      "sha256": "278a6b7e1d6683334ef16e5e7abeba29c0a861b2be2c261a2fb3f5147760626d"
+      "version": "5.2.0",
+      "sha256": "f0d583119b2d63bb7fd8efb845c56f974977d6ed035120e7dacab4898f382131"
     }
   }
 }

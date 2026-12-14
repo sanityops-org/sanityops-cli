@@ -159,8 +159,65 @@ def test_sync_skills_with_extract_skill(tmp_path: Path) -> None:
             assert (dummy_dest / "sanityops-extract-only" / "SKILL.md").is_file()
 
 
-def test_sync_skills_v5_layout(tmp_path: Path) -> None:
-    """The v5 layout (checklists/ + packages/) is vendored as a whole tree."""
+def test_sync_skills_component_layout(tmp_path: Path) -> None:
+    """v5.2 components/ layout: COMPONENT.md is vendored as SKILL.md."""
+    dummy_source = tmp_path / "upstream"
+    skill_dir = (
+        dummy_source
+        / "plugins"
+        / "sanityops-inspector"
+        / "skills"
+        / "sanityops-inspector"
+        / "components"
+        / "sanityops-inspect-only"
+    )
+    (skill_dir / "checklists").mkdir(parents=True)
+    (skill_dir / "packages").mkdir(parents=True)
+    (skill_dir / "COMPONENT.md").write_text("---\nversion: 5.2.0\n---\n# Inspect")
+    (skill_dir / "checklists" / "prompt-checklist.s.md").write_text("| QD-P-1.1 |")
+    (skill_dir / "checklists" / "prompt-checklist.m.md").write_text("| QD-P-2.2.1 |")
+    (skill_dir / "packages" / "prompt.package.md").write_text("# Discover")
+
+    extract_dir = (
+        dummy_source
+        / "plugins"
+        / "sanityops-inspector"
+        / "skills"
+        / "sanityops-inspector"
+        / "components"
+        / "sanityops-extract-only"
+    )
+    extract_dir.mkdir(parents=True)
+    (extract_dir / "COMPONENT.md").write_text("---\nversion: 5.2.0\n---\n# Extract")
+
+    dummy_dest = tmp_path / "dest_skills"
+    dummy_dest.mkdir()
+    version_file = dummy_dest / "VERSION.json"
+
+    with patch("scripts.sync_skills._git") as mock_git:
+        mock_git.side_effect = (
+            lambda args, cwd: "v52_sha" if "rev-parse" in args else "http://dummy/url"
+        )
+        with (
+            patch("scripts.sync_skills.DEST_DIR", dummy_dest),
+            patch("scripts.sync_skills.VERSION_FILE", version_file),
+        ):
+            assert sync(dummy_source, force=True) is True
+            manifest = json.loads(version_file.read_text(encoding="utf-8"))
+            assert manifest["items"]["sanityops-inspect-only"]["version"] == "5.2.0"
+            assert manifest["items"]["sanityops-extract-only"]["version"] == "5.2.0"
+            vendored = dummy_dest / "sanityops-inspect-only"
+            # The component entry is vendored under the name SkillManager scans.
+            assert (vendored / "SKILL.md").is_file()
+            assert not (vendored / "COMPONENT.md").exists()
+            assert (vendored / "checklists" / "prompt-checklist.s.md").is_file()
+            assert (vendored / "packages" / "prompt.package.md").is_file()
+            assert (dummy_dest / "sanityops-extract-only" / "SKILL.md").is_file()
+            assert sync(dummy_source) is False
+
+
+def test_sync_skills_legacy_flat_layout(tmp_path: Path) -> None:
+    """A pre-v5.2 checkout with skills/<name>/SKILL.md is still vendored."""
     dummy_source = tmp_path / "upstream"
     skill_dir = (
         dummy_source
@@ -173,7 +230,6 @@ def test_sync_skills_v5_layout(tmp_path: Path) -> None:
     (skill_dir / "packages").mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("---\nversion: 5.0.0\n---\n# Inspect")
     (skill_dir / "checklists" / "prompt-checklist.s.md").write_text("| QD-P-1.1 |")
-    (skill_dir / "checklists" / "prompt-checklist.m.md").write_text("| QD-P-2.2.1 |")
     (skill_dir / "packages" / "prompt.package.md").write_text("# Discover")
 
     dummy_dest = tmp_path / "dest_skills"
@@ -192,10 +248,10 @@ def test_sync_skills_v5_layout(tmp_path: Path) -> None:
             manifest = json.loads(version_file.read_text(encoding="utf-8"))
             assert manifest["items"]["sanityops-inspect-only"]["version"] == "5.0.0"
             vendored = dummy_dest / "sanityops-inspect-only"
+            assert (vendored / "SKILL.md").is_file()
             assert (vendored / "checklists" / "prompt-checklist.s.md").is_file()
-            assert (vendored / "packages" / "prompt.package.md").is_file()
-            # No standalone top-level checklist is written any more.
-            assert not (dummy_dest / "code-contract-checklist.v2.md").exists()
+            # No extract component upstream → recorded as local, not synced.
+            assert manifest["items"]["sanityops-extract-only"] == {"type": "local"}
             assert sync(dummy_source) is False
 
 

@@ -270,7 +270,10 @@ finding:
 1. the `rule_id` exists in the loaded `checklists/*.md` (no fabricated ID);
 2. the finding matches that rule's definition (no misattribution);
 3. the severity matches the current L column or a recorded escalation;
-4. no duplicate (same rule_id, object, location and fact).
+4. no duplicate (same rule_id, object, location and fact);
+5. each finding names exactly one artifact — split any finding that names
+   several objects into one per artifact (Stage B relationship findings name
+   both sides of the relationship instead).
 
 Validation reads only the loaded checklists and the report itself; it does not
 re-read the artifact or re-run the phases.
@@ -278,12 +281,14 @@ re-read the artifact or re-run the phases.
 ## 3. Retired stages in the CLI pipeline
 
 The CLI report keeps its historical stage letters for continuity. Two stages
-have no rule assets in skill v5 and must be reported as not executed:
+have no rule asset in the components this pipeline loads:
 
 - **Stage C (permission admission):** v5 removed the Gate-0 admission check;
   the permission checklists carry no `G0-*` items.
-- **Stage F (impact outlook):** v5 removed the relevance map; there is no
-  `AS-*`/`FM-*` mapping asset.
+- **Stage F (impact outlook):** impact mapping is now the optional
+  `sanityops-relevance-only` component (v5.2), offered after the report and run
+  only on user confirmation. This pipeline does not run it, so Stage F stays
+  Not Executed.
 
 Write one part for each saying it is Not Executed and why. Do not invent
 Gate-0 items or impact mappings from memory."""
@@ -308,6 +313,8 @@ def _rewrite_skill_for_cli(name: str, text: str) -> str:
     rewritten = _rewrite_hint_for_cli(text)
     if name == "sanityops-inspect-only":
         rewritten = _rewrite_inspect_skill_for_cli(rewritten) + _CLI_OVERRIDE_NOTE
+    elif name == "sanityops-extract-only":
+        rewritten = _rewrite_extract_skill_for_cli(rewritten)
     return rewritten
 
 
@@ -343,14 +350,37 @@ def _sub_expected(text: str, pattern: str, repl: str, label: str) -> str:
 
 
 def _rewrite_inspect_skill_for_cli(text: str) -> str:
-    """Adapt the standalone inspect-only skill to the CLI inspection pipeline.
+    """Adapt the upstream inspect component to the CLI inspection pipeline.
 
-    The vendored skill is written for a host model running it standalone.
-    Inside the CLI it is executed by the inspection agent, so the standalone
-    banner and the report template/delivery rules are replaced with the CLI
-    contract. The inspection method (staged loading, Phase S, Phase M, merge)
-    is left untouched.
+    The vendored document is written as an internal component of the upstream
+    ``sanityops-inspector`` wrapper. Inside the CLI it is executed by the
+    inspection agent, so the wrapper framing, the standalone banner, and the
+    report template/delivery rules are replaced with the CLI contract. The
+    inspection method (staged loading, Phase S, Phase M, merge) is left
+    untouched.
     """
+    # The frontmatter description is surfaced in the skill manifest; drop the
+    # "not a standalone skill" framing so the agent does not read it as a
+    # reason not to load the component the CLI appendix mandates.
+    text = _replace_expected(
+        text,
+        "Internal inspection component of sanityops-inspector. Consume the "
+        "wrapper's IR and run sequential semantic discovery and per-rule "
+        "verdicts, then write one report. Not a standalone skill and never an "
+        "alternative entry point.",
+        "Inspection rules for sanityops-cli: run sequential semantic discovery "
+        "and per-rule verdicts over the extraction IR and deliver the report "
+        "through the CLI report contract.",
+        "inspect description",
+    )
+    text = _replace_expected(
+        text,
+        "Input: ONLY the IR produced by the wrapper's `sanityops-extract-only` "
+        "component — never a raw artifact.",
+        "Input: ONLY the IR produced by the CLI's extraction stage — never a "
+        "raw artifact.",
+        "inspect input line",
+    )
     text = _replace_expected(
         text,
         "writes no intermediate candidate files, and by default delivers only "
@@ -381,6 +411,20 @@ def _rewrite_inspect_skill_for_cli(text: str) -> str:
         "report template",
     )
     return text
+
+
+def _rewrite_extract_skill_for_cli(text: str) -> str:
+    """Adapt the upstream extract component to the CLI extraction stage."""
+    return _replace_expected(
+        text,
+        "Internal extraction component of sanityops-inspector. Find, segment "
+        "and extract logic artifacts into a two-layer IR. Loaded by the wrapper "
+        "before inspection; not a standalone skill and never runs inspection "
+        "itself.",
+        "Extraction rules for sanityops-cli: find, segment and extract logic "
+        "artifacts into a two-layer IR before the inspection stage.",
+        "extract description",
+    )
 
 
 def _rewrite_hint_for_cli(text: str) -> str:

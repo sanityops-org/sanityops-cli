@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Sync vendor skills from the sanityops-inspector repository into the CLI package.
 
-Copies the ``sanityops-inspect-only`` skill (v5: ``SKILL.md`` + ``checklists/``
-+ ``packages/``) and the ``sanityops-extract-only`` skill into
-``src/sanityops_cli/skills/`` and records the source provenance (remote URL,
-commit SHA, content hashes) in ``VERSION.json``.
+Copies the ``sanityops-inspect-only`` component (v5: ``COMPONENT.md`` +
+``checklists/`` + ``packages/``) and the ``sanityops-extract-only`` component
+into ``src/sanityops_cli/skills/`` and records the source provenance (remote
+URL, commit SHA, content hashes) in ``VERSION.json``.
 
-The vendored directory names match the upstream skill names, which are also
-the names the CLI agents, the prompt contracts, and the skill runtime use.
+The vendored directory names match the upstream component names, which are
+also the names the CLI agents, the prompt contracts, and the skill runtime use.
+The component entry file is vendored as ``SKILL.md`` because the CLI's
+``SkillManager`` discovers skills by a ``SKILL.md`` inside each directory.
 
-Both skill directories are vendored from upstream; ``--check`` verifies that
-the vendored content has not drifted from the recorded state.
+Both components are vendored from upstream; ``--check`` verifies that the
+vendored content has not drifted from the recorded state.
 
-Layout history: v5 (2026-12) replaced ``references/*.v2.md`` with
-``checklists/<domain>-checklist.{s,m}.md`` plus ``packages/<domain>.package.md``
-and dropped the standalone ``_meta.md`` / relevance map. The sync copies the
-whole skill directory, so it follows either layout; it only requires
-``SKILL.md`` plus at least one asset directory.
+Layout history: v5.2 (2026-12) made ``sanityops-inspector`` the only
+discoverable skill and moved the per-stage documents to
+``skills/sanityops-inspector/components/<name>/COMPONENT.md``. v5.0 used
+``skills/<name>/SKILL.md`` with ``checklists/`` + ``packages/`` instead of the
+pre-v5 ``references/*.v2.md``. The resolver below accepts both layouts and
+only requires the entry file plus at least one asset directory.
 
 After changing the vendored content, run the tests: the CLI runtime rewrites in
 ``src/sanityops_cli/inspect_pipeline/skill_runtime.py`` are coupled to the
@@ -43,16 +46,25 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEST_DIR = REPO_ROOT / "src" / "sanityops_cli" / "skills"
 VERSION_FILE = DEST_DIR / "VERSION.json"
 
-# Path inside the source repo holding the skill packages. Upstream split the
-# plugin into one skill per stage (``sanityops-inspect-only`` /
-# ``sanityops-extract-only``).
+# Path inside the source repo holding the component documents. Upstream v5.2
+# made ``sanityops-inspector`` the only discoverable skill and moved the
+# per-stage documents under ``components/`` with a ``COMPONENT.md`` entry file;
+# earlier revisions kept ``skills/<name>/SKILL.md``.
 SOURCE_SKILLS_PREFIX = "plugins/sanityops-inspector/skills"
-SOURCE_SKILL_REL = f"{SOURCE_SKILLS_PREFIX}/sanityops-inspect-only"
-SOURCE_EXTRACT_SKILL_REL = f"{SOURCE_SKILLS_PREFIX}/sanityops-extract-only"
+SOURCE_COMPONENTS_PREFIX = f"{SOURCE_SKILLS_PREFIX}/sanityops-inspector/components"
+#: Candidate (directory, entry file) layouts, current first.
+SOURCE_LAYOUTS = (
+    (SOURCE_COMPONENTS_PREFIX, "COMPONENT.md"),
+    (SOURCE_SKILLS_PREFIX, "SKILL.md"),
+)
 #: Asset directories the inspect skill must carry. v5 uses ``checklists/`` and
 #: ``packages/``; the pre-v5 layout used ``references/``. Requiring one of them
 #: catches an upstream layout change before a half-empty skill is vendored.
 SOURCE_ASSET_DIRS = ("checklists", "packages", "references")
+# Vendored entry name inside src/sanityops_cli/skills/<name>/. SkillManager keys
+# skills by directory name and requires a SKILL.md, so the upstream component
+# entry file is vendored under this name.
+VENDORED_ENTRY_NAME = "SKILL.md"
 # Vendored names inside src/sanityops_cli/skills/. SkillManager keys skills by
 # directory name, so these must match the names in the agent prompts.
 VENDORED_SKILL_DIR = "sanityops-inspect-only"
@@ -162,6 +174,33 @@ def _frontmatter_version(skill_md: Path) -> str | None:
     return None
 
 
+def _resolve_source_skill(source: Path, name: str) -> tuple[Path, str] | None:
+    """Return ``(directory, entry_file)`` for an upstream component, or None."""
+    for prefix, entry in SOURCE_LAYOUTS:
+        candidate = source / prefix / name
+        if (candidate / entry).is_file():
+            return candidate, entry
+    return None
+
+
+def _vendor_tree(skill_src: Path, entry_file: str, dest: Path) -> None:
+    """Copy an upstream component tree, vendoring its entry file as SKILL.md."""
+    import shutil
+
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    for item in skill_src.rglob("*"):
+        if not item.is_file():
+            continue
+        rel = item.relative_to(skill_src)
+        if rel == Path(entry_file):
+            rel = Path(VENDORED_ENTRY_NAME)
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(item.read_bytes())
+
+
 def sync(source: Path, force: bool = False) -> bool:
     """Vendor the skill content.
 
@@ -171,12 +210,12 @@ def sync(source: Path, force: bool = False) -> bool:
     """
     if not _is_git_checkout(source):
         _fail(f"source path is not a git checkout: {source}")
-    skill_src = source / SOURCE_SKILL_REL
-    if not (skill_src / "SKILL.md").is_file():
-        _fail(
-            f"skill not found at {skill_src}\n"
-            f"       expected {SOURCE_SKILL_REL}/SKILL.md in the upstream checkout"
-        )
+    resolved = _resolve_source_skill(source, VENDORED_SKILL_DIR)
+    if resolved is None:
+        looked = ", ".join(f"{prefix}/{VENDORED_SKILL_DIR}/{entry}"
+                           for prefix, entry in SOURCE_LAYOUTS)
+        _fail(f"skill not found under {source}; looked for: {looked}")
+    skill_src, skill_entry = resolved
     asset_dirs = [name for name in SOURCE_ASSET_DIRS if (skill_src / name).is_dir()]
     if not asset_dirs:
         _fail(
@@ -199,41 +238,22 @@ def sync(source: Path, force: bool = False) -> bool:
         except Exception:
             pass
 
-    # Vendor the skill directory (clean replace).
+    # Vendor the inspect component (clean replace).
     skill_dest = DEST_DIR / VENDORED_SKILL_DIR
-    if skill_dest.exists():
-        import shutil
+    _vendor_tree(skill_src, skill_entry, skill_dest)
 
-        shutil.rmtree(skill_dest)
-    skill_dest.mkdir(parents=True)
-    for item in skill_src.rglob("*"):
-        if item.is_file():
-            rel = item.relative_to(skill_src)
-            target = skill_dest / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(item.read_bytes())
-
-    # Vendor the extract-only skill directory (clean replace if present in source).
-    extract_src = source / SOURCE_EXTRACT_SKILL_REL
+    # Vendor the extract-only component (clean replace if present in source).
     extract_dest = DEST_DIR / VENDORED_EXTRACT_DIR
     extract_version = "unknown"
     has_extract = False
-    if extract_src.is_dir() and (extract_src / "SKILL.md").is_file():
+    resolved_extract = _resolve_source_skill(source, VENDORED_EXTRACT_DIR)
+    if resolved_extract is not None:
+        extract_src, extract_entry = resolved_extract
         has_extract = True
-        if extract_dest.exists():
-            import shutil
+        _vendor_tree(extract_src, extract_entry, extract_dest)
+        extract_version = _frontmatter_version(extract_dest / VENDORED_ENTRY_NAME) or "unknown"
 
-            shutil.rmtree(extract_dest)
-        extract_dest.mkdir(parents=True)
-        for item in extract_src.rglob("*"):
-            if item.is_file():
-                rel = item.relative_to(extract_src)
-                target = extract_dest / rel
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(item.read_bytes())
-        extract_version = _frontmatter_version(extract_dest / "SKILL.md") or "unknown"
-
-    version = _frontmatter_version(skill_dest / "SKILL.md") or "unknown"
+    version = _frontmatter_version(skill_dest / VENDORED_ENTRY_NAME) or "unknown"
     raw_url = _git(["remote", "get-url", "origin"], source)
     clean_url = _canonical_source_url(_clean_url(raw_url))
     manifest_items = {

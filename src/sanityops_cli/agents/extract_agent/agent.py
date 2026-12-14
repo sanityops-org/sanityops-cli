@@ -38,8 +38,9 @@ from sanityops_cli.inspect_pipeline.models import ExtractionMeta, ExtractionResu
 from sanityops_cli.inspect_pipeline.skill_runtime import attach_skill_tools
 from sanityops_cli.inspect_pipeline.token_estimator import DEFAULT_CONTEXT_WINDOW
 
-#: Hard cap on manifest size before the agent even starts (design §6.6).
-MAX_MANIFEST_FILES = 100
+#: Hard cap on manifest size before the agent even starts (skill v5.2 contract:
+#: at most 50 artifacts per run). The inspect command checks the same limit.
+MAX_MANIFEST_FILES = 50
 
 #: Loops scale with manifest size: reads + chunked deliveries + corrections.
 DEFAULT_MAX_LOOPS = 80

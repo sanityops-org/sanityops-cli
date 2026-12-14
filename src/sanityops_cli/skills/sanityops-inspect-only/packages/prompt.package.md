@@ -1,6 +1,8 @@
 ---
 title: prompt.package — System Prompt semantic discovery guide
 source: checklists/prompt-checklist.s.md
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # prompt.package — System Prompt semantic discovery guide

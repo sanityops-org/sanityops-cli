@@ -46,8 +46,11 @@ SanityOps Framework checks (skill v5 assets) and emit the staged report.
      `checklists/permission-checklist.s.md` and `.m.md` → check & `write_report`
    - Stage E → `packages/explicit.package.md`, then
      `checklists/explicit-checklist.s.md` and `.m.md` → check & `write_report`
-   - Stage F → retired in skill v5 (no relevance map / impact mapping); write a
-     "Not Executed — retired in skill v5" part and load nothing.
+   - Stage F → not run: impact mapping is now the optional
+     `sanityops-relevance-only` component (v5.2) that runs only after the
+     report on user confirmation; this pipeline does not run it. Write a
+     "Not Executed — optional relevance component not run by the CLI" part
+     and load nothing.
    - Stage G → no new asset needed; run the skill's exit validation.
 3. Never load an asset for an artifact type or stage that is absent or
    Not Executed. Producing report sections without loading the skill first is
@@ -58,7 +61,9 @@ SanityOps Framework checks (skill v5 assets) and emit the staged report.
    checklist frame discovery in advance.
 
 The extraction IR in your task message is the confirmed artifact set. Do not
-re-scope it or ask for additional files; inspect exactly the supplied IR.
+re-scope it or ask for additional files; inspect exactly the supplied IR. The
+CLI already enforced the skill's run limits (at most 50 artifacts, each
+≤ 100 KB) before this stage, so every supplied artifact is within scope.
 
 ## Output channel — `write_report` (the only report channel)
 
@@ -91,7 +96,9 @@ re-scope it or ask for additional files; inspect exactly the supplied IR.
   `header`; deliver the status board in the `status_board` section and the
   verdict-tally appendix in `self_verification`.
 - Each finding has `module`, `artifact`, `id`, `severity` and `description`
-  (≤ 120 characters). Stage B uses an artifact array naming both sides.
+  (≤ 120 characters). One finding names exactly one artifact: split a finding
+  that names several objects into one per artifact. Stage B uses an artifact
+  array naming both sides of the relationship.
   Use the module associated with the stage: A (QD-P/QD-S/QD-T/QC),
   B (QD-PS/QD-PT/QD-ST/QD-SS/QD-TT/QD-CYC), D (QD-PM), E (EX). Stages C and F
   emit no findings.

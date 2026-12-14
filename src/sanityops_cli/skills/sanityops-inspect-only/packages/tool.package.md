@@ -1,6 +1,8 @@
 ---
 title: tool.package — Tool Schema semantic discovery guide
 source: checklists/tool-checklist.s.md
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # tool.package — Tool Schema semantic discovery guide

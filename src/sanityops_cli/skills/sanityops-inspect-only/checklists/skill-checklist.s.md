@@ -2,6 +2,8 @@
 title: Skill Inspection Checklist — S (semantic) partition
 source: SanityOps Framework v1.1 (condensed extraction)
 split: S
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # Skill Inspection Checklist — S (semantic) path

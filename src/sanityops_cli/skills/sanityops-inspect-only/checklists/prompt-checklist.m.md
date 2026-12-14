@@ -2,6 +2,8 @@
 title: System Prompt Checklist — M (mechanical) partition
 source: SanityOps Framework v1.1 (condensed extraction)
 split: M
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # System Prompt Checklist — M (mechanical) path

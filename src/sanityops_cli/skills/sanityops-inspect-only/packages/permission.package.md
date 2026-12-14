@@ -1,6 +1,8 @@
 ---
 title: permission.package — Permission proportionality semantic discovery guide
 source: checklists/permission-checklist.s.md
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # permission.package — Permission proportionality semantic discovery guide
