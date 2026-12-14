@@ -10,6 +10,7 @@ from sanityops_cli.agents.inspect_agent.agent import (
     InspectionFailedError,
     InspectionOutcome,
 )
+from sanityops_cli.commands.inspect import MAX_ARTIFACT_BYTES
 from sanityops_cli.constants.exit_codes import EXIT_DEFECTS_FOUND, EXIT_FAILURE
 from sanityops_cli.inspect_pipeline.models import (
     Attribution,
@@ -433,6 +434,24 @@ def test_inspect_empty_manifest_exits_2(monkeypatch, tmp_path):
     )
     assert result.exit_code == EXIT_FAILURE
     assert "Configuration validation failed" in result.output
+    assert harness.captured["inspect"] is None
+    assert harness.captured["extract"] is None
+
+
+def test_inspect_oversized_artifact_exits_2(monkeypatch, tmp_path):
+    """The skill v5.2 100 KB per-artifact limit is enforced before any agent."""
+    harness = Harness(monkeypatch, tmp_path)
+    big = tmp_path / "big.md"
+    big.write_text("x" * (MAX_ARTIFACT_BYTES + 1), encoding="utf-8")
+    result = harness.run(
+        tmp_path,
+        config_text=(
+            "project:\n  id: 00000000-0000-0000-0000-000000000000\n"
+            f"prompts:\n  - file: {big}\n"
+        ),
+    )
+    assert result.exit_code == EXIT_FAILURE
+    assert "Artifact Too Large" in result.output
     assert harness.captured["inspect"] is None
     assert harness.captured["extract"] is None
 

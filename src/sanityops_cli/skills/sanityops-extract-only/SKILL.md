@@ -1,8 +1,8 @@
 ---
 name: sanityops-extract-only
-version: 5.0.0
+version: 5.2.0
 owner: Sanity AI Labs
-description: Trigger words: sanityops-extract-only / extract only. Pre-inspection extraction layer that runs before sanityops-inspect-only. Finds logic artifacts (System Prompt / Skill / Tool Schema) in any user-submitted document, segments them one by one, strips the code/markup shell that carries them, reconstructs the schema field-by-field from source when necessary, labels each artifact's completeness level with verbatim evidence, and determines each artifact's L (AC-L / OR-L). Extract-only, never judges defects. Outputs a two-layer IR (objects + references) for the inspection stage. Use when you need to first extract logic artifacts from a document before inspecting them.
+description: Internal extraction component of sanityops-inspector. Find, segment and extract logic artifacts into a two-layer IR. Loaded by the wrapper before inspection; not a standalone skill and never runs inspection itself.
 license: CC BY-SA 4.0
 changelog: https://github.com/sanityops-org/sanityops-inspector/releases
 ---

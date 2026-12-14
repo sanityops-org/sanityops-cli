@@ -1,6 +1,8 @@
 ---
 title: explicit.package — Explicit risk semantic discovery guide
 source: checklists/explicit-checklist.s.md
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # explicit.package — Explicit risk semantic discovery guide

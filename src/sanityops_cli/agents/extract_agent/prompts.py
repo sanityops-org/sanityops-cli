@@ -87,6 +87,13 @@ The manifest in your task message is the confirmed scope: every path was
 selected by the user's `inspect_config.yaml`. Do not run the skill's §4.0
 directory/glob confirmation gate; extract from the listed files only.
 
+## Run limits
+
+The skill's run limits are enforced by the CLI before this stage (at most 50
+artifacts, each ≤ 100 KB). Never truncate an artifact to fit: if a file still
+exceeds a limit, label the artifact `not inspectable` with a reason that names
+the limit, and report the over-limit file at the end of your run.
+
 Read each manifest file fully before extracting from it. Paths are given
 explicitly in your task message; do not wander.
 

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Vendored inspector components refreshed to v5.2.0 and re-synced from the
+  upstream `components/` layout. Upstream made `sanityops-inspector` the only
+  discoverable skill and moved the per-stage documents to
+  `components/<name>/COMPONENT.md`; `scripts/sync_skills.py` now resolves both
+  the component layout and the legacy flat layout, and vendors each component
+  entry as `SKILL.md` (the name the CLI skill loader scans)
+- The inspection contract adopts the v5.2 rules: the merge is per defect
+  instance (`rule_id` + object + fact), a finding naming several objects is
+  split into one finding per artifact, and the CLI enforces the skill's run
+  limits (50 artifacts, 100 KB per artifact) before either stage starts
+- Stage F (impact outlook) is now reported as Not Executed because impact
+  mapping moved to the optional `sanityops-relevance-only` component, which the
+  non-interactive CLI pipeline does not run (it is not vendored)
+
 ### Added
 
 - Skill-based two-agent inspect pipeline: an ExtractAgent (vendored

@@ -168,8 +168,11 @@ class TestHappyPath:
         assert "_meta.md" not in text
         # Both retired stages are named explicitly, and the removed module is gone.
         assert "Stage C → retired in skill v5 (Gate-0 no longer exists)" in text
-        assert "Stage F → retired in skill v5 (no relevance map / impact mapping)" in text
+        assert "sanityops-relevance-only" in text
+        assert "Stage F → not run" in text
         assert "AS-FM" not in text
+        assert "One finding names exactly one artifact" in text
+        assert "at most 50 artifacts" in text
         assert "ungraded totals" in text
         assert "re-scope" in text
         assert "Call order rule" in text

@@ -1,6 +1,8 @@
 ---
 title: skill.package — Skill semantic discovery guide
 source: checklists/skill-checklist.s.md
+owner: Sanity AI Labs
+license: CC BY-SA 4.0
 ---
 
 # skill.package — Skill semantic discovery guide
