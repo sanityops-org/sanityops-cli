@@ -1,8 +1,8 @@
 {
   "source": {
     "url": "https://github.com/sanityops-org/sanityops-inspector.git",
-    "commit": "4928f03dba09800a0781bb8959d77a26629755ff",
-    "synced_at": "2026-12-14T06:57:17+00:00"
+    "commit": "e79e7dd5a077d57745a9a0c1608ce6ca683a0f3b",
+    "synced_at": "2026-12-14T19:28:29+00:00"
   },
   "items": {
     "sanityops-inspect-only": {
