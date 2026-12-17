@@ -40,17 +40,22 @@ def _strip_none_values(value: Any) -> Any:
     return value
 
 
-class _LenientToolProxy:
+class _LenientToolProxy(Tool):
     """Tool proxy that sanitizes call arguments before delegating to ``run``."""
 
     def __init__(self, tool: Tool) -> None:
+        super().__init__()
         self._tool = tool
+        self.name = tool.name
+        self.description = tool.description
+        self.parameters = tool.parameters
+        self.tags = tool.tags
 
     def __getattr__(self, item: str) -> Any:
         return getattr(self._tool, item)
 
-    async def run(self, **kwargs: Any) -> ToolResult:
-        return await self._tool.run(**_strip_none_values(kwargs))
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        return await self._tool.execute(**_strip_none_values(kwargs))
 
 
 class LenientToolRegistry(ToolRegistry):
@@ -60,4 +65,4 @@ class LenientToolRegistry(ToolRegistry):
         tool = super().get(name)
         if tool is None:
             return None
-        return _LenientToolProxy(tool)  # type: ignore[return-value]
+        return _LenientToolProxy(tool)
