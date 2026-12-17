@@ -16,7 +16,6 @@ from sanityops_agent.agents import AgentFactory
 from sanityops_agent.core.agent import AgentConfig, TerminationReason
 from sanityops_agent.core.message import Message, Role
 from sanityops_agent.hooks.base import HookExecutor
-from sanityops_agent.tools.registry import ToolRegistry
 
 from sanityops_cli.agents.extract_agent.prompts import (
     build_system_appendix,
@@ -37,6 +36,7 @@ from sanityops_cli.inspect_pipeline.context_guard import (
 from sanityops_cli.inspect_pipeline.models import ExtractionMeta, ExtractionResult
 from sanityops_cli.inspect_pipeline.skill_runtime import attach_skill_tools
 from sanityops_cli.inspect_pipeline.token_estimator import DEFAULT_CONTEXT_WINDOW
+from sanityops_cli.inspect_pipeline.tool_compat import LenientToolRegistry
 
 #: Hard cap on manifest size before the agent even starts (skill v5.2 contract:
 #: at most 50 artifacts per run). The inspect command checks the same limit.
@@ -121,7 +121,7 @@ class ExtractAgent:
         store = StoreArtifactsTool(allowed_roots=allowed_roots)
         candidates, unresolved_tools = extract_tool_candidates(tools)
         store.register_candidates(candidates)
-        registry = ToolRegistry()
+        registry = LenientToolRegistry()
         registry.register(ScopedReadFileTool(allowed_roots=allowed_roots))
         registry.register(store)
         attach_skill_tools(registry, self.skills_dir)
