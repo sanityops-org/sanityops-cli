@@ -42,7 +42,7 @@ from sanityops_cli.utils.llm_config import resolve_llm_config
 console = Console()
 inspect_app = typer.Typer()
 
-#: Per-request LLM timeout. The aidynamic-agent providers default to 120s,
+#: Per-request LLM timeout. The sanityops-agent providers default to 120s,
 #: which is too short for calls that emit a whole 6KB chunk in one response.
 DEFAULT_LLM_TIMEOUT = 600.0
 
@@ -71,13 +71,13 @@ def _banner_line() -> str:
 
 
 def _count_label(count: int, singular: str) -> str:
-    """按数量生成简单英文单复数标签。"""
+    """Generate singular/plural label by count."""
     suffix = "" if count == 1 else "s"
     return f"{count} {singular}{suffix}"
 
 
 def _format_artifact_counts(*, prompts: int, tools: int, skills: int) -> str:
-    """生成终端使用的 Artifact 数量摘要。"""
+    """Generate artifact count summary for terminal output."""
     return ", ".join(
         (
             _count_label(prompts, "prompt"),
@@ -99,12 +99,12 @@ def _print_extraction_retries(resends: int, recovered_keys: list[str]) -> None:
 
 
 def _print_section(title: str) -> None:
-    """在 verbose 模式中标记一段新的执行阶段。"""
+    """Mark a new execution phase in verbose mode."""
     console.print(f"\n[bold cyan][{title}][/]")
 
 
 def _package_version(distribution: str) -> str:
-    """读取已安装依赖版本；开发环境缺少元数据时返回 unknown。"""
+    """Return installed dependency version; returns 'unknown' if metadata missing in dev env."""
     try:
         return version(distribution)
     except PackageNotFoundError:
@@ -112,7 +112,7 @@ def _package_version(distribution: str) -> str:
 
 
 def _stage_status(message: str):
-    """TTY 使用动态 spinner，CI 和重定向输出保留静态开始行。"""
+    """Use dynamic spinner for TTY; static start line for CI and redirected output."""
     if console.is_terminal and not os.environ.get("CI"):
         return console.status(f"[bold cyan]{message}[/]")
     console.print(message)
@@ -410,7 +410,7 @@ def _print_error_from_exception(
 
 
 class _VerboseFlowStatus:
-    """在 verbose 全流程底部保留一个可更新的 Rich spinner。"""
+    """Keep an updatable Rich spinner at the bottom in verbose mode."""
 
     def __init__(self, enabled: bool):
         self.enabled = enabled
@@ -418,7 +418,7 @@ class _VerboseFlowStatus:
         self._last_message: str | None = None
 
     def start(self, message: str) -> None:
-        """启动底部 spinner；非 TTY 环境退化为静态阶段行。"""
+        """Start bottom spinner; falls back to static phase line in non-TTY environments."""
         if not self.enabled:
             return
         self._last_message = message
@@ -429,7 +429,7 @@ class _VerboseFlowStatus:
             console.print(message)
 
     def update(self, message: str) -> None:
-        """更新当前阶段文案，同时保持 spinner 位于日志底部。"""
+        """Update current phase text while keeping spinner at the bottom."""
         if not self.enabled or message == self._last_message:
             return
         self._last_message = message
@@ -439,7 +439,7 @@ class _VerboseFlowStatus:
             console.print(message)
 
     def stop(self) -> None:
-        """幂等停止 spinner，供正常结束和 Click 清理回调共同调用。"""
+        """Idempotently stop spinner, callable from normal exit and Click cleanup callback."""
         if self._status is not None:
             self._status.stop()
             self._status = None
@@ -1288,9 +1288,9 @@ def inspect(
             else:
                 _auto_upload(project_id, extraction_result)
         except Exception:
-            # _auto_upload 内部已打印用户友好提示，这里只记录日志
+            # _auto_upload already printed user-friendly hint; log only here
             log_manager.exception("upload", "Auto upload failed")
-            # 上传失败不阻止检查
+            # Upload failure does not block inspection
     else:
         log_manager.info("upload", "Auto upload skipped (--skip-extract)")
 

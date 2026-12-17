@@ -288,7 +288,7 @@ class CodeContractChecker:
 
         Order (design §7.1): QC-0 entry gate → QC-1..3 program rules →
         context-gated QC-1 additions → QC-4 hybrid pre-screens. Illustrative
-        (示意) snippets are exempt from QC-0.1/QC-0.3.
+        Illustrative snippets are exempt from QC-0.1/QC-0.3.
 
         Args:
             code: The code snippet to check.

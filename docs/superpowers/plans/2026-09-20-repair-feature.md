@@ -15,7 +15,7 @@
 - Rate-limit retry: 3 retries with 65-second delay
 - Token budget auto-scales: 300,000 + 150,000 * artifact_count
 - Partial success: return collected repairs even if agent terminates early
-- Import path: `sanityops_agent` (not `aidynamic_agent`)
+- Import path: `sanityops_agent` (not `sanityops_agent`)
 - Exit codes: reuse existing from `constants/exit_codes.py`
 
 ---

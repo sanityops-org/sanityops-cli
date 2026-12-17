@@ -46,7 +46,7 @@ _MAX_FINDINGS = 20
 _MODULE_PATTERN = "|".join(re.escape(module) for module in sorted(KNOWN_MODULES))
 _SECTION_FINDING_RE = re.compile(rf"\b(P0|P1|P2)\b[^:\n]*?\b(?P<module>{_MODULE_PATTERN})(?![A-Z])")
 _SKIPPED_STAGE_RE = re.compile(
-    r"^(?:Stage [A-G]\s*[:—-]\s*)?(?:not executed\b|skipped\b|未执行)", re.IGNORECASE
+    r"^(?:Stage [A-G]\s*[:—-]\s*)?(?:not executed\b|skipped\b)", re.IGNORECASE
 )
 
 
