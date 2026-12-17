@@ -102,7 +102,7 @@ class InspectConfigLoader:
 
     @property
     def config_path(self) -> Path:
-        """返回本次实际加载的配置文件绝对路径。"""
+        """Return the absolute path of the actually loaded config file."""
         return self._config_path
 
     def load(self) -> dict[str, Any]:

@@ -51,7 +51,7 @@ class InspectionFailedError(RuntimeError):
         super().__init__(message)
         self.detail = detail or []
         #: Whatever the report tool had already received when the agent died —
-        #: the CLI persists it best-effort (design §9, "报告尽力落盘").
+        #: the CLI persists it best-effort (design §9, "best-effort persistence").
         self.partial = partial
 
 

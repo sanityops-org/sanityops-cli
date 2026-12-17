@@ -216,7 +216,7 @@ def _is_rate_limit_error(exc: BaseException) -> bool:
         "ratelimiterror",
         "throttling_error",
         "too many requests",
-        "访问量过大",
+        "traffic overload",
         "no deployments available",
     )
     return any(marker in text for marker in markers)

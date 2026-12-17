@@ -62,10 +62,10 @@ defect_check:
 impact_mapping: true
 
 # ============================================================================
-# System Prompt 文件配置
-# 【核心约束】智能体合规检测规范：每个 Agent 仅支持配置【单一】System Prompt！
-# 系统在单工件（QDP）、跨工件（Cross）及权限（QD-PM）检查中，均以该核心 System Prompt 作为唯一判定基线。
-# 请仅配置 1 个主 Prompt 文件（若配置多个，系统将仅取首个生效）。
+# System Prompt file configuration
+# [CORE CONSTRAINT] Agent compliance spec: each Agent supports only a SINGLE System Prompt!
+# The system uses this core System Prompt as the sole judgment baseline for single-artifact (QDP), cross-artifact (Cross), and permission (QD-PM) checks.
+# Configure only one main Prompt file (if multiple are configured, only the first takes effect).
 # ============================================================================
 prompts:
   - file: prompts/system_prompt.md

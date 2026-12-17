@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 # end of file are still matched.
 CODE_BLOCK_PATTERN = re.compile(r"```(\S*)[ \t]*([^\n]*)\n(.*?)```", re.DOTALL)
 
-# Markers that flag a snippet as illustrative (示意) rather than runnable:
+# Markers that flag a snippet as illustrative rather than runnable:
 # explicit fence-info/label markers, or a bare ``...`` truncation line inside
 # the block (design §7.1: such snippets are exempt from QC-0.1/QC-0.3).
 ILLUSTRATIVE_MARKER_RE = re.compile(
-    r"\b(example|examples|pseudo|illustrative|示意|示例)\b", re.IGNORECASE
+    r"\b(example|examples|pseudo|illustrative)\b", re.IGNORECASE
 )
 BARE_ELLIPSIS_RE = re.compile(r"^\s*\.{3}\s*$", re.MULTILINE)
 
@@ -483,7 +483,7 @@ def extract_code_blocks(
         if not normalized_lang:
             continue
 
-        # Design §7.1 示意片段豁免: explicit markers in the fence info line,
+        # Design §7.1 illustrative snippet exemption: explicit markers in the fence info line,
         # or a bare ``...`` truncation line inside the block.
         illustrative = bool(ILLUSTRATIVE_MARKER_RE.search(f"{lang} {info}")) or bool(
             BARE_ELLIPSIS_RE.search(code)

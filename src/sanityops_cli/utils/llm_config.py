@@ -21,7 +21,7 @@ except ModuleNotFoundError:
         else:
             raise ModuleNotFoundError(
                 "Module 'config' does not provide ProviderConfig. "
-                "Ensure aidynamic-agent is installed properly."
+                "Ensure sanityops-agent is installed properly."
             )
     except Exception as _e:
         raise ModuleNotFoundError(
@@ -135,7 +135,7 @@ def resolve_llm_config(config_path: str | None = None) -> dict[str, str]:
 
     # Fall back to ProviderConfig (env vars)
     #
-    # NOTE: aidynamic-agent >= 0.3.3 renames ProviderConfig's provider field from
+    # NOTE: sanityops-agent >= 0.3.3 renames ProviderConfig's provider field from
     # `LLM_PROVIDER` to `PROVIDER` (env_prefix="LLM_" keeps the env var name).
     # Use getattr to stay compatible across versions. str() coerces the value to a
     # string so mypy sees a str, not Any | None.

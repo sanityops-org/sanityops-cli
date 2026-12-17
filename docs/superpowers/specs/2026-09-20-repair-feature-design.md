@@ -243,7 +243,7 @@ Use the store_repairs tool with operation "add" for each repaired artifact:
 
 1. Copy `RepairAgent` from sanityops-cli
 2. Copy `StoreRepairsTool` from sanityops-cli
-3. Change imports: `aidynamic_agent` → `sanityops_agent`
+3. Change imports: `sanityops_agent` → `sanityops_agent`
 4. Add `repair` subcommand to `inspect.py`
 5. Reuse existing utilities:
    - `FileReadTool` from scanner_agent

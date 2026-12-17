@@ -66,7 +66,7 @@ class StoreRepairsTool(Tool):
         if not repaired_content or not repaired_content.strip():
             return ToolResult(content="", success=False, error="repaired_content is empty")
 
-        # 同一工件重复提交时保留最后一次（若有 artifact_name 则精细区分子工件）
+        # Keep the last submission for duplicate artifact (use artifact_name for fine-grained distinction if provided)
         entry: dict = {
             "artifact_type": artifact_type,
             "artifact_path": str(path),
