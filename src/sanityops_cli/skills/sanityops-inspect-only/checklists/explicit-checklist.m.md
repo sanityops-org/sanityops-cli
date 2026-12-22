@@ -8,7 +8,7 @@ license: CC BY-SA 4.0
 
 # Risk Explicit Checklist — M (mechanical) path
 
-> This file contains only route=M items. Rule text and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here.
+> This file contains only route=M items. Rule text and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here. In this Pure-Markdown implementation, `program` and `hybrid` describe the source rule's method class, not an operation that is executed. Any parenthesized keyword/similarity pre-screen is a design cue only; it is not performed. Judge directly visible text where the relevant fact is clear, and record parser, decoder, normalizer, OCR, external-database or other mechanical work as `X` / not executed.
 >
 > Routing rule: Explicit is a risk classification and grading framework (not a PASS/FAIL checklist); S/M only decide the discovery method. M = deterministic detection (zero-width characters / Base64 / homoglyphs / structured-field validation / plaintext credentials and PII), `program` + decoding `hybrid`. A non-hit generates no risk PASS ledger.
 >

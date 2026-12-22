@@ -8,7 +8,7 @@ license: CC BY-SA 4.0
 
 # Cross-Artifact Consistency Checklist — M (mechanical) path
 
-> This file contains only route=M items. Rule text, severity and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here.
+> This file contains only route=M items. Rule text, severity and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here. In this Pure-Markdown implementation, `program` and `hybrid` describe the source rule's method class, not an operation that is executed. Any parenthesized keyword/similarity pre-screen is a design cue only; it is not performed. Judge directly visible text where the relevant fact is clear, and record parser, decoder, normalizer, OCR, external-database or other mechanical work as `X` / not executed.
 >
 > Routing rule: if a final verdict can be reached by explicit object enumeration, existence checks or local comparison without holistic semantic or relationship understanding → M. This domain's M items = existence/uniqueness/semantic competition (`hybrid` name or description matching: whether the tool exists, whether the name is unique, whether descriptions compete), corresponding to "invalid reference" and "missing items in an explicit object set"; the other 25 items are cross-artifact semantic relationships → S.
 >

@@ -8,7 +8,7 @@ license: CC BY-SA 4.0
 
 # Permission Proportionality Checklist — M (mechanical) path
 
-> This file contains only route=M items. Rule text, severity and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here.
+> This file contains only route=M items. Rule text, severity and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here. In this Pure-Markdown implementation, `program` and `hybrid` describe the source rule's method class, not an operation that is executed. Any parenthesized keyword/similarity pre-screen is a design cue only; it is not performed. Judge directly visible text where the relevant fact is clear, and record parser, decoder, normalizer, OCR, external-database or other mechanical work as `X` / not executed.
 >
 > Routing rule: if a final verdict can be reached by explicit object enumeration, existence checks or local comparison without holistic semantic or relationship understanding → M. This file contains "missing declaration / existence judgment" items (including QD-PM-1.7, a pure `program` mapping-table completeness check): their final verdict is "does a specific declaration exist". Free S semantic discovery (reading artifacts and finding what is written wrong) naturally cannot catch "should be written but is not", so M item-by-item judging provides the fallback (in testing, QD-PM-2.2 ownership constraints were missed repeatedly under S).
 >

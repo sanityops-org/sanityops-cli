@@ -423,24 +423,26 @@ def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) ->
     )
     text = _replace_expected(
         text,
-        "Input: ONLY the IR produced by the wrapper's `sanityops-extract-only` "
-        "component — never a raw artifact.",
-        "Input: ONLY the IR produced by the CLI's extraction stage — never a "
-        "raw artifact.",
+        "Input: ONLY the valid IR produced by the wrapper's "
+        "`sanityops-extract-only` component — never a raw artifact.",
+        "Input: ONLY the valid IR produced by the CLI's extraction stage — never "
+        "a raw artifact.",
         "inspect input line",
     )
     text = _replace_expected(
         text,
         "writes no intermediate candidate files, and by default delivers only "
-        "`report.md`.**",
+        "`report.md`. All judgments are based on readable source text, "
+        "declarations and supplied evidence.**",
         "writes no intermediate candidate files, and delivers only the CLI "
-        "report assembled through `write_report`.**",
+        "report assembled through `write_report`. All judgments are based on "
+        "readable source text, declarations and supplied evidence.**",
         "operating boundary",
     )
     text = _replace_expected(
         text,
-        "5. Write report.md once",
-        "5. Deliver the report through `write_report` (see 2.5)",
+        "6. Write report.md once",
+        "6. Deliver the report through `write_report` (see 2.5)",
         "protocol delivery step",
     )
     # The banner section runs from its heading to the next section.
@@ -455,7 +457,7 @@ def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) ->
     # stays conditional on the config confirmation.
     text = _sub_expected(
         text,
-        r"### 2\.5 Write the report once[\s\S]*?(?=\n## 4\. Do not fall back to the heavy flow)",
+        r"### 2\.6 Write the report once[\s\S]*?(?=\n## 4\. Do not fall back to the heavy flow)",
         _cli_report_section(impact_mapping=impact_mapping),
         "report template",
     )

@@ -321,7 +321,7 @@ class TestCliSkillTool:
         assert "each finding names exactly one artifact" in text
         # The inspection method survives the rewrite.
         assert "### 2.2 Phase S" in text
-        assert "### 2.3 Phase M" in text
+        assert "### 2.4 Phase M" in text
 
     def test_inspect_rewrite_arms_stage_f_when_confirmed(self, tmp_path: Path) -> None:
         import asyncio
