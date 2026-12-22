@@ -1,6 +1,6 @@
 ---
 name: sanityops-extract-only
-version: 5.2.0
+version: 5.3.1
 owner: Sanity AI Labs
 description: Internal extraction component of sanityops-inspector. Find, segment and extract logic artifacts into a two-layer IR. Loaded by the wrapper before inspection; not a standalone skill and never runs inspection itself.
 license: CC BY-SA 4.0

@@ -307,7 +307,7 @@ class TestCliSkillTool:
         # Standalone framing is replaced by the CLI contract.
         assert "## 0. Startup banner (CLI-managed)" in text
         assert "Do not print a startup banner" in text
-        assert "### 2.5 Deliver the report through `write_report`" in text
+        assert "### 2.6 Deliver the report through `write_report`" in text
         assert "## 3. Retired stages and the optional impact stage" in text
         assert "## CLI runtime override (sanityops-cli)" in text
         assert "CLI Contract Appendix" in text

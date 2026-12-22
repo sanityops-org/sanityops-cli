@@ -275,7 +275,7 @@ name or version line, and do not add emoji before the report: emit the CLI
 report sections instead."""
 
 
-_CLI_REPORT_SECTION = """### 2.5 Deliver the report through `write_report`
+_CLI_REPORT_SECTION = """### 2.6 Deliver the report through `write_report`
 
 This skill runs inside the `sanityops-cli` inspection agent. The CLI Contract
 Appendix in the system prompt defines the report: the section vocabulary
@@ -330,7 +330,7 @@ _CLI_STAGE_F_ENABLED = """- **Stage F (impact outlook):** run it. `impact_mappin
 
 
 def _cli_report_section(*, impact_mapping: bool) -> str:
-    """Render §2.5/§3 of the inspect skill for the current config state."""
+    """Render §2.6/§3 of the inspect skill for the current config state."""
     directive = _CLI_STAGE_F_ENABLED if impact_mapping else _CLI_STAGE_F_DISABLED
     return _CLI_REPORT_SECTION.replace("{stage_f_directive}", directive)
 
@@ -442,7 +442,7 @@ def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) ->
     text = _replace_expected(
         text,
         "6. Write report.md once",
-        "6. Deliver the report through `write_report` (see 2.5)",
+        "6. Deliver the report through `write_report` (see 2.6)",
         "protocol delivery step",
     )
     # The banner section runs from its heading to the next section.
@@ -452,7 +452,7 @@ def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) ->
         _CLI_BANNER_SECTION,
         "startup banner",
     )
-    # §2.5 and §3 (report template + delivery rules) are superseded by the CLI
+    # §2.6 and §3 (report template + delivery rules) are superseded by the CLI
     # contract; §4 (do not fall back to the heavy flow) still applies. Stage F
     # stays conditional on the config confirmation.
     text = _sub_expected(
