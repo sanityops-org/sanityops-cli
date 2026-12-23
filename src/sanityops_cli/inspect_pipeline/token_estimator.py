@@ -58,20 +58,20 @@ def estimate_skill_reserve(
     change: the guard only proves coverage of the files present at test time.
     """
     # An empty artifact set still loads the always-required domains below.
-    reserve = 6_000  # inspect SKILL.md
-    reserve += 5_500  # permission domain (package + checklist s + m)
+    reserve = 6_500  # inspect SKILL.md (v5.3.1)
+    reserve += 6_000  # permission domain (package + checklist s + m)
     reserve += 3_500  # explicit domain (package + checklist s + m)
     reserve += 2_000  # code-contract domain (package + checklist s + m)
     if "prompt" in artifact_types:
-        reserve += 5_000  # prompt domain
+        reserve += 5_500  # prompt domain
     if "tool" in artifact_types:
-        reserve += 3_500  # tool domain
+        reserve += 4_000  # tool domain
     if "skill" in artifact_types:
-        reserve += 4_000  # skill domain
+        reserve += 4_500  # skill domain
     if len(artifact_types & {"prompt", "skill", "tool"}) >= 2:
         reserve += 3_500  # cross domain
     if include_impact_mapping:
-        reserve += 18_000  # relevance SKILL.md + references/relevance-map.md
+        reserve += 19_000  # relevance SKILL.md + references/relevance-map.md
     return reserve
 
 

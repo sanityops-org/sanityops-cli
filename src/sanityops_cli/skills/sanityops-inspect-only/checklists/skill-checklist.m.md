@@ -8,11 +8,11 @@ license: CC BY-SA 4.0
 
 # Skill Inspection Checklist — M (mechanical) path
 
-> This file contains only route=M items. Rule text, severity and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here.
+> This file contains only route=M items. Rule text, severity and `applicability.fact` are unchanged from the condensed extraction; do not edit rules here. In this Pure-Markdown implementation, `program` and `hybrid` describe the source rule's method class, not an operation that is executed. Any parenthesized keyword/similarity pre-screen is a design cue only; it is not performed. Judge directly visible text where the relevant fact is clear, and record parser, decoder, normalizer, OCR, external-database or other mechanical work as `X` / not executed.
 >
 > Routing rule: if a final verdict can be reached by explicit object enumeration, existence checks or local comparison without holistic semantic or relationship understanding → M. M items = QD-S-0 structural gate (`program`, deterministic) + count/boundary/unbounded-wording scans (`hybrid`; the model only confirms the local judgment "is it really missing / really unbounded").
 >
-> Double-write note (existence fallback): "missing declaration / existence" items (1.5 / 3.2 / 3.3 / 3.5 / 3.7 / 5.3) are also dual-written into M as `hybrid` — S keeps them, the merge deduplicates same-source items, and this acts as a mechanical fallback when free S discovery covers "missing" defects inconsistently. Only items with "mechanically decidable fact + locatable missing keyword" are included; other existence items (e.g., 1.4 read/write/delete distinction requiring semantic classification, 4.x failure/security contracts) stay in S.
+> Discovery/assessment overlap note: the "missing declaration / existence" items (1.5 / 3.2 / 3.3 / 3.5 / 3.7 / 5.3) are listed in both S and M so semantic discovery can surface evidence while M supplies the deterministic-style assessment path. In this Pure-Markdown implementation, S is discovery-only for these shared IDs; M owns the single final verdict. Do not run two independent judgments or rely on deduplication to hide repeated work. The parenthesized pre-screen terms remain cues only; no mechanical keyword scan is executed. Other existence/semantic items (e.g., 1.4 read/write/delete classification, 4.x failure/security contracts) remain S-only.
 >
 > Index fields, judgment points and program pre-screen signals for each ID are merged into one row; for `program` items the judgment-points column is the former Program block's mechanical signal, and for `hybrid` items it is the model confirmation point (pre-screen keywords in parentheses).
 

@@ -275,7 +275,7 @@ name or version line, and do not add emoji before the report: emit the CLI
 report sections instead."""
 
 
-_CLI_REPORT_SECTION = """### 2.5 Deliver the report through `write_report`
+_CLI_REPORT_SECTION = """### 2.6 Deliver the report through `write_report`
 
 This skill runs inside the `sanityops-cli` inspection agent. The CLI Contract
 Appendix in the system prompt defines the report: the section vocabulary
@@ -330,7 +330,7 @@ _CLI_STAGE_F_ENABLED = """- **Stage F (impact outlook):** run it. `impact_mappin
 
 
 def _cli_report_section(*, impact_mapping: bool) -> str:
-    """Render §2.5/§3 of the inspect skill for the current config state."""
+    """Render §2.6/§3 of the inspect skill for the current config state."""
     directive = _CLI_STAGE_F_ENABLED if impact_mapping else _CLI_STAGE_F_DISABLED
     return _CLI_REPORT_SECTION.replace("{stage_f_directive}", directive)
 
@@ -423,24 +423,26 @@ def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) ->
     )
     text = _replace_expected(
         text,
-        "Input: ONLY the IR produced by the wrapper's `sanityops-extract-only` "
-        "component — never a raw artifact.",
-        "Input: ONLY the IR produced by the CLI's extraction stage — never a "
-        "raw artifact.",
+        "Input: ONLY the valid IR produced by the wrapper's "
+        "`sanityops-extract-only` component — never a raw artifact.",
+        "Input: ONLY the valid IR produced by the CLI's extraction stage — never "
+        "a raw artifact.",
         "inspect input line",
     )
     text = _replace_expected(
         text,
         "writes no intermediate candidate files, and by default delivers only "
-        "`report.md`.**",
+        "`report.md`. All judgments are based on readable source text, "
+        "declarations and supplied evidence.**",
         "writes no intermediate candidate files, and delivers only the CLI "
-        "report assembled through `write_report`.**",
+        "report assembled through `write_report`. All judgments are based on "
+        "readable source text, declarations and supplied evidence.**",
         "operating boundary",
     )
     text = _replace_expected(
         text,
-        "5. Write report.md once",
-        "5. Deliver the report through `write_report` (see 2.5)",
+        "6. Write report.md once",
+        "6. Deliver the report through `write_report` (see 2.6)",
         "protocol delivery step",
     )
     # The banner section runs from its heading to the next section.
@@ -450,12 +452,12 @@ def _rewrite_inspect_skill_for_cli(text: str, *, impact_mapping: bool = True) ->
         _CLI_BANNER_SECTION,
         "startup banner",
     )
-    # §2.5 and §3 (report template + delivery rules) are superseded by the CLI
+    # §2.6 and §3 (report template + delivery rules) are superseded by the CLI
     # contract; §4 (do not fall back to the heavy flow) still applies. Stage F
     # stays conditional on the config confirmation.
     text = _sub_expected(
         text,
-        r"### 2\.5 Write the report once[\s\S]*?(?=\n## 4\. Do not fall back to the heavy flow)",
+        r"### 2\.6 Write the report once[\s\S]*?(?=\n## 4\. Do not fall back to the heavy flow)",
         _cli_report_section(impact_mapping=impact_mapping),
         "report template",
     )
@@ -480,10 +482,12 @@ _CLI_RELEVANCE_LOAD = """### 2.1 Load
 
 Read `references/relevance-map.md` once and keep it hot. The graded findings
 are already in this run's context: use the `findings` already delivered through
-`write_report` in stages A/B/D/E, together with the `Problem`, `Location` and
-`Original text` lines of their Markdown parts. The inspection report's graded
-findings are the only input; do not read the inspected artifacts or the IR
-again, and do not create a planning file."""
+`write_report` in stages A/B/D/E — each finding's `artifact` identifies its
+Object — together with the `Object`, `Problem`, `Location` and `Original text`
+lines of their Markdown parts (the inspect report template emits a separate
+`- Object:` line before `- Location:`). The inspection report's graded findings
+are the only input; do not read the inspected artifacts or the IR again, and
+do not create a planning file."""
 
 
 _CLI_RELEVANCE_PARSE = """### 2.2 Parse
@@ -491,7 +495,8 @@ _CLI_RELEVANCE_PARSE = """### 2.2 Parse
 Use only the graded findings already emitted in stages A/B/D/E. A finding with
 `severity` P0/P1/P2 is one mapping unit (one card for a Strong finding, one
 table row otherwise). For each unit use `id` as `rule_id`, `severity`,
-`description` as the short name, the artifact from `artifact`, and the
+`description` as the short name, the Object from the finding's `artifact`
+(equivalently the `- Object:` line when present), and the
 `Problem` / `Location` / `Original text` lines from the report part.
 
 Do not map pending, ungraded, gate / baseline / change-check / Explicit

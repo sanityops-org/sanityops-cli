@@ -307,7 +307,7 @@ class TestCliSkillTool:
         # Standalone framing is replaced by the CLI contract.
         assert "## 0. Startup banner (CLI-managed)" in text
         assert "Do not print a startup banner" in text
-        assert "### 2.5 Deliver the report through `write_report`" in text
+        assert "### 2.6 Deliver the report through `write_report`" in text
         assert "## 3. Retired stages and the optional impact stage" in text
         assert "## CLI runtime override (sanityops-cli)" in text
         assert "CLI Contract Appendix" in text
@@ -321,7 +321,7 @@ class TestCliSkillTool:
         assert "each finding names exactly one artifact" in text
         # The inspection method survives the rewrite.
         assert "### 2.2 Phase S" in text
-        assert "### 2.3 Phase M" in text
+        assert "### 2.4 Phase M" in text
 
     def test_inspect_rewrite_arms_stage_f_when_confirmed(self, tmp_path: Path) -> None:
         import asyncio
@@ -360,6 +360,25 @@ class TestCliSkillTool:
         assert "report.md once each" not in text
         assert "Write impact-report.md once" not in text
         assert "## Findings" not in text
+
+    def test_inspect_template_has_object_line_and_relevance_parse_mentions_object(
+        self,
+    ) -> None:
+        # The vendored inspect report template must keep the explicit Object line
+        # before Location: that is what relevance parsing consumes.
+        inspect_md = (SRC / "sanityops-inspect-only" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        assert "- Object:" in inspect_md
+        assert inspect_md.index("- Object:") < inspect_md.index("- Location:")
+        relevance_md = (SRC / "sanityops-relevance-only" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        text = skill_runtime._rewrite_skill_for_cli(
+            "sanityops-relevance-only", relevance_md, impact_mapping=True
+        )
+        assert "Object" in text
+        assert "`- Object:`" in text
 
     def test_disabled_relevance_skill_is_rejected(self, tool_and_manager) -> None:
         import asyncio

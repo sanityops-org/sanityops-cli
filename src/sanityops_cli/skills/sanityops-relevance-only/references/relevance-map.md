@@ -343,9 +343,11 @@ Source closing rule: "Only when an explicit expression satisfying the EX definit
 ### Impact Card: <QD-ID> | <short defect name> | <P0/P1/P2> (scope)
 
 **Static Discovery**
-- Artifact: <prompt|skill|tool>:<name>
-- Version: <version label / hash, or "not provided">
-- Evidence: <rule hit and location, one line>
+- Source finding: <QD-ID> | <severity> | <name>
+- Object: <copied from the source report's Object line>
+- Problem: <copied from the source report's Problem line; do not infer it from the Location>
+- Location: <copied from the source report's Location line>
+- Evidence: <copied from the source report's Original text, one line>
 
 **Potential Security Associations**
 - Candidate Attack Surface: AS-xx <name> [, AS-yy ...]
