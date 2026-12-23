@@ -482,10 +482,12 @@ _CLI_RELEVANCE_LOAD = """### 2.1 Load
 
 Read `references/relevance-map.md` once and keep it hot. The graded findings
 are already in this run's context: use the `findings` already delivered through
-`write_report` in stages A/B/D/E, together with the `Problem`, `Location` and
-`Original text` lines of their Markdown parts. The inspection report's graded
-findings are the only input; do not read the inspected artifacts or the IR
-again, and do not create a planning file."""
+`write_report` in stages A/B/D/E — each finding's `artifact` identifies its
+Object — together with the `Object`, `Problem`, `Location` and `Original text`
+lines of their Markdown parts (the inspect report template emits a separate
+`- Object:` line before `- Location:`). The inspection report's graded findings
+are the only input; do not read the inspected artifacts or the IR again, and
+do not create a planning file."""
 
 
 _CLI_RELEVANCE_PARSE = """### 2.2 Parse
@@ -493,7 +495,8 @@ _CLI_RELEVANCE_PARSE = """### 2.2 Parse
 Use only the graded findings already emitted in stages A/B/D/E. A finding with
 `severity` P0/P1/P2 is one mapping unit (one card for a Strong finding, one
 table row otherwise). For each unit use `id` as `rule_id`, `severity`,
-`description` as the short name, the artifact from `artifact`, and the
+`description` as the short name, the Object from the finding's `artifact`
+(equivalently the `- Object:` line when present), and the
 `Problem` / `Location` / `Original text` lines from the report part.
 
 Do not map pending, ungraded, gate / baseline / change-check / Explicit

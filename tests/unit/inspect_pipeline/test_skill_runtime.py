@@ -361,6 +361,25 @@ class TestCliSkillTool:
         assert "Write impact-report.md once" not in text
         assert "## Findings" not in text
 
+    def test_inspect_template_has_object_line_and_relevance_parse_mentions_object(
+        self,
+    ) -> None:
+        # The vendored inspect report template must keep the explicit Object line
+        # before Location: that is what relevance parsing consumes.
+        inspect_md = (SRC / "sanityops-inspect-only" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        assert "- Object:" in inspect_md
+        assert inspect_md.index("- Object:") < inspect_md.index("- Location:")
+        relevance_md = (SRC / "sanityops-relevance-only" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        text = skill_runtime._rewrite_skill_for_cli(
+            "sanityops-relevance-only", relevance_md, impact_mapping=True
+        )
+        assert "Object" in text
+        assert "`- Object:`" in text
+
     def test_disabled_relevance_skill_is_rejected(self, tool_and_manager) -> None:
         import asyncio
 
